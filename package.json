@@ -1,0 +1,33 @@
+{
+  "name": "clear-air-window",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Clear Air Window: pick a smog-safe cricket practice window and ground, with honest uncertainty. AWS Winter Hacks 2026.",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w apps/web",
+    "build": "npm run build -w packages/estimator && npm run build -w apps/web",
+    "test": "npm run test -w packages/estimator",
+    "typecheck": "npm run typecheck --workspaces --if-present && tsc -p amplify/tsconfig.json --noEmit",
+    "lint": "npm run lint --workspaces --if-present",
+    "sandbox": "ampx sandbox",
+    "fetch-episode": "tsx scripts/fetch-episode.ts"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@aws-amplify/backend": "^1.25.1",
+    "@aws-amplify/backend-cli": "^1.10.1",
+    "@types/node": "^22.20.8",
+    "aws-cdk-lib": "^2.279.0",
+    "constructs": "^10.8.1",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.16",
+    "typescript": "5.9.3"
+  }
+}
