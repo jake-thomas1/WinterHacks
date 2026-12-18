@@ -1,5 +1,5 @@
 {
-  "_comment": "PLACEHOLDER campus in Delhi NCR. Replace lat/lon with the team's real campus and grounds before recording. Each ground is chosen to show one case of the 'hard part': a station next door, a station a few km away, and only a distant, stale station.",
+  "_comment": "PLACEHOLDER grounds in Delhi NCR, positioned against the real monitor network (OpenAQ, Nov 2026) so each shows one case of the hard part. Replace with the team's real campus and grounds.",
   "id": "delhi-demo",
   "name": "Demo Campus, Delhi",
   "timezone": "Asia/Kolkata",
@@ -11,23 +11,23 @@
     {
       "id": "north",
       "name": "North Ground",
-      "lat": 28.6905,
-      "lon": 77.2100,
-      "note": "Intended scenario: a reference monitor about 300 m away."
+      "lat": 28.66,
+      "lon": 77.16,
+      "note": "CPCB/IMD monitor 'North Campus, DU' is 0.3 km away."
     },
     {
-      "id": "east",
-      "name": "East Ground",
-      "lat": 28.6560,
-      "lon": 77.2700,
-      "note": "Intended scenario: nearest monitor about 4 km away."
+      "id": "west",
+      "name": "West Ground",
+      "lat": 28.65,
+      "lon": 77.1,
+      "note": "Nearest monitor (Punjabi Bagh, DPCC) is 4.0 km away."
     },
     {
-      "id": "south",
-      "name": "South Ground",
-      "lat": 28.5200,
-      "lon": 77.3400,
-      "note": "Intended scenario: nearest monitor about 10 km away that last reported about 3 h ago."
+      "id": "outer",
+      "name": "Outer Ground",
+      "lat": 28.785,
+      "lon": 76.95,
+      "note": "Nearest monitor (Bawana, DPCC) is 9.9 km away; the next is 13 km."
     }
   ]
 }

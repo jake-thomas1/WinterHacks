@@ -1,0 +1,100 @@
+{
+  "_comment": "Written by scripts/tune-params.ts: leave-one-out on demo/episode.json (reference stations only). In-sample on one week; re-tuned daily on live data by the backtest Lambda.",
+  "tunedAt": "2026-12-18T12:28:07.826Z",
+  "episode": "Delhi smog episode, 13–19 November 2026",
+  "asOfs": 28,
+  "params": {
+    "kDistPerKm": 0.15,
+    "sigma0": 0.4,
+    "sigmaModel": 0.75,
+    "kTimePerHour": 0.15
+  },
+  "scores": {
+    "tuned": [
+      {
+        "horizon": 0,
+        "n": 1592,
+        "rmseLog": 0.5042343156316136,
+        "medianAbsErr": 35.76172061937538,
+        "coverage80": 0.8027638190954773,
+        "biasLog": 0.06713241015520574
+      },
+      {
+        "horizon": 3,
+        "n": 1587,
+        "rmseLog": 0.6789561986274899,
+        "medianAbsErr": 49.40010550143971,
+        "coverage80": 0.7725267800882167,
+        "biasLog": 0.08848278322443799
+      },
+      {
+        "horizon": 6,
+        "n": 1585,
+        "rmseLog": 0.7532304967778375,
+        "medianAbsErr": 52.526185370935195,
+        "coverage80": 0.7924290220820189,
+        "biasLog": 0.10471295731583502
+      }
+    ],
+    "handSet": [
+      {
+        "horizon": 0,
+        "n": 1592,
+        "rmseLog": 0.5147347354611548,
+        "medianAbsErr": 37.5763788743333,
+        "coverage80": 0.375,
+        "biasLog": 0.043576672470525636
+      },
+      {
+        "horizon": 3,
+        "n": 1587,
+        "rmseLog": 0.7109856480804656,
+        "medianAbsErr": 49.82197793509108,
+        "coverage80": 0.3931947069943289,
+        "biasLog": 0.07352473971267698
+      },
+      {
+        "horizon": 6,
+        "n": 1585,
+        "rmseLog": 0.8027111180284354,
+        "medianAbsErr": 62.71333210947817,
+        "coverage80": 0.41577287066246055,
+        "biasLog": 0.10150103071744639
+      }
+    ],
+    "modelOnly": [
+      {
+        "horizon": 0,
+        "n": 1592,
+        "rmseLog": 0.7446081648371211,
+        "medianAbsErr": 58.057039827360825,
+        "coverage80": 0.6551507537688442,
+        "biasLog": 0.04323703042508586
+      },
+      {
+        "horizon": 3,
+        "n": 1587,
+        "rmseLog": 0.7769041029669319,
+        "medianAbsErr": 57.85803744554122,
+        "coverage80": 0.6591052299936988,
+        "biasLog": 0.07629109785808727
+      },
+      {
+        "horizon": 6,
+        "n": 1585,
+        "rmseLog": 0.7683488224922222,
+        "medianAbsErr": 58.18169667860269,
+        "coverage80": 0.6813880126182965,
+        "biasLog": 0.09794929138681654
+      }
+    ]
+  },
+  "defaultsAtTuning": {
+    "kDistPerKm": 0.045,
+    "sigma0": 0.12,
+    "sigmaModel": 0.55,
+    "kTimePerHour": 0.06,
+    "rho": 0.3,
+    "sigmaFloor": 0.08
+  }
+}
