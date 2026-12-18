@@ -5,12 +5,14 @@
  *
  * Demo mode (default) computes the dashboard in the browser from the recorded
  * episode with the same `buildDashboard()` the backend Lambda uses. Live mode
- * (`?live=1`) will read the dashboard from AppSync once the AWS backend is
- * deployed (Phase 2); until then it falls back to the demo and says so.
+ * (`?live=1`) fetches the latest snapshot from AppSync (see liveSource.ts),
+ * refreshes it every 5 minutes and keeps the clock at "now". If live data
+ * can't load, it falls back to the demo and says why (`liveIssue`).
  */
 import { buildDashboard, type AqiStandard, type Dashboard } from '@caw/estimator';
 import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { campus, loadDemo, type DemoData } from './demoSource';
+import { LiveUnavailable, loadLive, type LiveData } from './liveSource';
 
 export type DataMode = 'demo' | 'live';
 
@@ -26,6 +28,9 @@ export interface DashboardState {
   mode: DataMode;
   dashboard?: Dashboard;
   demo?: DemoData;
+  live?: LiveData;
+  /** Why live was asked for but the demo is showing. */
+  liveIssue?: string;
   asOf?: Date;
   staleHours: Record<string, number>;
   aqiStandard: AqiStandard;
@@ -41,6 +46,8 @@ export interface DashboardActions {
 }
 
 export const DEFAULT_STALE_HOURS = 6;
+const LIVE_REFRESH_MS = 5 * 60_000;
+const CLOCK_TICK_MS = 60_000;
 
 export function useDashboard(): DashboardState & DashboardActions {
   const [demo, setDemo] = useState<DemoData>();
@@ -50,36 +57,77 @@ export function useDashboard(): DashboardState & DashboardActions {
   const [aqiStandard, setAqiStandard] = useState<AqiStandard>(campus.aqiStandard);
   const wanted = useMemo(requestedMode, []);
 
+  const [live, setLive] = useState<LiveData>();
+  const [liveIssue, setLiveIssue] = useState<string>();
+
   useEffect(() => {
     let alive = true;
-    loadDemo()
-      .then((d) => {
-        if (!alive) return;
-        setDemo(d);
-        setAsOfState((cur) => cur ?? new Date(d.meta.defaultAsOf));
-      })
-      .catch((e: unknown) => alive && setError(e instanceof Error ? e.message : String(e)));
+    const startDemo = () =>
+      loadDemo()
+        .then((d) => {
+          if (!alive) return;
+          setDemo(d);
+          setAsOfState((cur) => cur ?? new Date(d.meta.defaultAsOf));
+        })
+        .catch((e: unknown) => alive && setError(e instanceof Error ? e.message : String(e)));
+
+    if (wanted === 'demo') {
+      void startDemo();
+      return () => {
+        alive = false;
+      };
+    }
+
+    let gotLive = false;
+    const fetchLive = () =>
+      loadLive()
+        .then((l) => {
+          if (!alive) return;
+          gotLive = true;
+          setLive(l);
+          setLiveIssue(undefined);
+          setAsOfState(new Date());
+        })
+        .catch((e: unknown) => {
+          if (!alive) return;
+          // A failed refresh keeps the last good live data; a failed first load falls back to the demo.
+          if (gotLive) return;
+          setLiveIssue(e instanceof LiveUnavailable ? e.message : 'live data failed to load');
+          if (!(e instanceof LiveUnavailable)) console.error(e);
+          void startDemo();
+        });
+    void fetchLive();
+    const refresh = setInterval(() => gotLive && void fetchLive(), LIVE_REFRESH_MS);
+    // Freshness chips age in real time.
+    const tick = setInterval(() => gotLive && setAsOfState(new Date()), CLOCK_TICK_MS);
     return () => {
       alive = false;
+      clearInterval(refresh);
+      clearInterval(tick);
     };
-  }, []);
+  }, [wanted]);
 
   // Scrubbing recomputes 3 grounds × 96 slots; defer so the slider stays smooth.
   const deferredAsOf = useDeferredValue(asOf);
   const dashboard = useMemo(() => {
-    if (!demo || !deferredAsOf) return undefined;
+    if (!deferredAsOf) return undefined;
+    if (live) return buildDashboard(live.snapshot, campus, { asOf: deferredAsOf, staleHours, aqiStandard, params: live.params });
+    if (!demo) return undefined;
     return buildDashboard(demo.snapshot, campus, { asOf: deferredAsOf, staleHours, aqiStandard });
-  }, [demo, deferredAsOf, staleHours, aqiStandard]);
+  }, [live, demo, deferredAsOf, staleHours, aqiStandard]);
 
   const setAsOf = useCallback(
     (d: Date) => {
-      if (!demo) return;
+      if (!demo || live) return;
       const t = Math.min(demo.maxAsOf.getTime(), Math.max(demo.minAsOf.getTime(), d.getTime()));
       setAsOfState(new Date(t));
     },
-    [demo],
+    [demo, live],
   );
-  const resetAsOf = useCallback(() => demo && setAsOfState(new Date(demo.meta.defaultAsOf)), [demo]);
+  const resetAsOf = useCallback(
+    () => (live ? setAsOfState(new Date()) : demo && setAsOfState(new Date(demo.meta.defaultAsOf))),
+    [demo, live],
+  );
   const makeStale = useCallback(
     (id: string, hours = DEFAULT_STALE_HOURS) => setStaleHours((s) => ({ ...s, [id]: hours })),
     [],
@@ -99,9 +147,11 @@ export function useDashboard(): DashboardState & DashboardActions {
     status: error ? 'error' : dashboard ? 'ready' : 'loading',
     error,
     requestedMode: wanted,
-    mode: 'demo',
+    mode: live ? 'live' : 'demo',
     dashboard,
     demo,
+    live,
+    liveIssue,
     asOf,
     staleHours,
     aqiStandard,

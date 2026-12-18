@@ -13,20 +13,46 @@ Built for **AWS Winter Hacks 2026** (WeMakeDevs × AWS Builder Center). Work in 
 | `amplify/` | AWS Amplify Gen 2 backend: Cognito, DynamoDB, EventBridge, Lambda, AppSync |
 | `config/campus.json` | Campus and practice grounds |
 | `demo/` | Recorded real Delhi smog episode for demo mode |
-| `scripts/` | One-off tooling (episode fetch) |
+| `scripts/` | Tooling: episode fetch, parameter tuning, `live-dry-run` (the backend path offline) |
 
 ## Run locally
 
 ```bash
 npm install
-npm test          # estimator unit tests
+npm test          # estimator + backend unit tests
 npm run dev       # web app at http://localhost:5173 (demo mode)
 npx ampx sandbox  # personal cloud sandbox (needs AWS credentials)
 
 # Data tooling (OpenAQ key in env; add NODE_USE_ENV_PROXY=1 behind an HTTPS proxy)
 OPENAQ_API_KEY=... npm run fetch-episode   # re-record demo/episode.json
 npm run tune                                # leave-one-out tuning → config/params.tuned.json
+OPENAQ_API_KEY=... npm run live-dry-run    # run ingest → compute → API on live data, no AWS needed
 ```
+
+## Backend (AWS)
+
+```
+EventBridge rule (every 15 min) ──► Lambda ingest-stations (OpenAQ) ──┐
+EventBridge rule (hourly)       ──► Lambda ingest-model (Open-Meteo) ─┤ airdata.ingested
+                                                                      ▼ custom EventBridge bus
+                                     Lambda compute-windows ──► windows.updated (alerts, Tier 2)
+                                              │ writes
+                                              ▼
+                                     DynamoDB (single table) ◄── Lambda get-dashboard ◄── AppSync ◄── web app (?live=1)
+```
+
+The browser runs the same estimator package as `compute-windows`, on the snapshot the API returns,
+so live and demo can never disagree and the stale simulator works on live data too.
+
+**Deploy:** connect the repo in the Amplify console (it runs `amplify.yml`) and add the secret
+`OPENAQ_API_KEY` under Hosting → Secrets. Personal sandbox: `npx ampx sandbox secret set OPENAQ_API_KEY`,
+then `npx ampx sandbox`. Data starts flowing within 15 minutes; open the site with `?live=1`.
+
+**Cost (ap-south-1, estimate for this polling rate):** Lambda ≈ 60,000 GB-s and ~8,000 invocations a month
+(free tier: 400,000 GB-s, 1M requests); EventBridge scheduled rules are free and ~7,000 custom events
+cost about $0.01; AppSync and Amplify Hosting stay inside their free allowances at demo traffic. The one
+real cost is DynamoDB on-demand: about 0.5M write units and 1M read units a month, roughly **$1/month**.
+Raw readings expire after 14 days (TTL), so storage stays tiny. Set an AWS Budget alarm anyway.
 
 ## How well does it work? (leave-one-out on the recorded Delhi episode)
 

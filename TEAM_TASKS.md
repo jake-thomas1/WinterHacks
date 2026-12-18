@@ -71,7 +71,7 @@ Every screen gets its data from one object: `Dashboard`, defined in `packages/es
 Need a change in someone else's folder? Ask them in the group chat; don't edit it yourself. To get your screen on a route or into a layout, export the component and tell Claude, who wires it into `app/`.
 
 ### 3. Git workflow
-1. **Tonight, the Lead merges** `claude/awesome-hypatia-06kvc1` into `main`, so everyone starts from the same code.
+1. **Done:** `main` has the app shell (PR #4). Start every branch from the latest `main`.
 2. Everyone else: `git checkout main && git pull && git checkout -b feat/<yourname>-<thing>` (for example `feat/chris-ground-detail`).
 3. Before every PR, all of these must pass: `npm install && npm test && npm run typecheck && npm run lint && npm run build`.
 4. Open a PR into `main` with a phone-sized screenshot. The Lead reviews and merges, and no one merges their own PR.
@@ -90,13 +90,13 @@ Need a change in someone else's folder? Ask them in the group chat; don't edit i
 
 ## Lead (you): AWS owner, alerts feature, final decisions
 
-**Tonight (18 Dec), because this blocks the backend:**
-- [ ] Merge `claude/awesome-hypatia-06kvc1` into `main`.
-- [ ] Sign in to an AWS account in the **Mumbai region (`ap-south-1`)** and create a **$5/month AWS Budget alarm** with an email alert.
-- [ ] **Amplify console → Create new app → GitHub** → `jake-thomas1/winterhacks`, branch `main`. Keep the build settings from `amplify.yml`.
-- [ ] Amplify **Hosting → Secrets → add `OPENAQ_API_KEY`**.
-- [ ] Optional: on your laptop, run `aws configure` with an IAM user that has the `AmplifyBackendDeployFullAccess` policy, then `npx ampx sandbox` for a personal test backend.
-- [ ] Share the Amplify URL with the team and paste any failed build log to Claude.
+**19 Dec, as soon as you have the AWS account (blocks going live). The backend code is already written and tested; this is just deploying it:**
+- [ ] Sign in to AWS, switch the region to **Mumbai (`ap-south-1`)**, and create a **$5/month AWS Budget alarm** with an email alert.
+- [ ] **Amplify console → Create new app → GitHub** → `jake-thomas1/winterhacks`, branch `main`. Keep the build settings from `amplify.yml`. Let the service role be created.
+- [ ] Amplify app → **Hosting → Secrets → Manage secrets → add `OPENAQ_API_KEY`** (the same OpenAQ key), then **Redeploy** the branch.
+- [ ] When the build is green, wait 15 minutes and open the site with **`?live=1`**. You should see a green **LIVE** pill and "Forecast updated X min ago".
+- [ ] Check it for the video: **DynamoDB → Tables → `AirTable…` → Explore items** shows `STATION#…`, `MODEL#…`, `GROUND#…` and `WINDOWS#…` items; **EventBridge → Rules** shows the three rules; **CloudWatch → Log groups** shows the Lambda logs.
+- [ ] If the build fails, paste the build log to Claude.
 
 **Build (19 Dec, after Claude's Phase 2 backend is merged): Tier 2 smog alerts**
 - [ ] `amplify/functions/schedule-alerts/`: when a `windows.updated` event arrives on the custom EventBridge bus, create, update or delete an **EventBridge Scheduler one-time schedule** 45 min before each good window.
@@ -167,7 +167,7 @@ Implemented on branch `feat/krishna-onboarding-video-inversion`:
 ---
 
 ## Claude (the Claude Code session in this repo): core and integration
-- **Phase 2:** DynamoDB writes, EventBridge schedules plus the custom bus, `ingestStations`, `ingestModel` and `computeWindows` Lambdas, and AppSync queries (`getDashboard`, `getGround`, `simulateStale`). Needs the Lead's AWS setup.
+- **Phase 2 (code done 19 Dec):** DynamoDB writes, EventBridge rules plus the custom bus, `ingestStations`, `ingestModel`, `computeWindows` and `getDashboard` Lambdas, the AppSync `getDashboard` query and `?live=1` in the web app. Deploys as soon as the Lead's AWS account exists.
 - **Phase 3 core:** the data layer (`useDashboard`, demo replay clock, `?live=1`), app shell and routing, Demo pill and time scrubber, hero card, ground cards, timeline with band, freshness chips, and the stale simulator logic.
 - **Integration:** wire everyone's components in, keep `main` green, fix integration bugs.
 - **Phase 6:** video script and shot list, README core, and the numbers for the writeup.
@@ -178,7 +178,7 @@ Implemented on branch `feat/krishna-onboarding-video-inversion`:
 
 | When (IST) | What | Who |
 | --- | --- | --- |
-| 18 Dec, tonight | Merge to `main`; AWS account, budget, Amplify app, secret | Lead |
+| 19 Dec, as soon as possible | AWS account, budget, Amplify app, secret → backend live | Lead |
 | 18 Dec, tonight | Start your feature on your branch (use the `buildDashboard` snippet) | Chris, Krishna, Siva |
 | 19 Dec, 10:00 | `useDashboard` hook + app shell on `main` | Claude |
 | 19 Dec, midday | NAQI + correction checked; Phase 2 backend deployed | Chris; Claude + Lead |
