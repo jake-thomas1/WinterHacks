@@ -12,7 +12,20 @@ Done and pushed to branch `claude/awesome-hypatia-06kvc1`:
 - **Phase 0:** project skeleton (web app, AWS Amplify backend skeleton, estimator package).
 - **Phase 1:** the uncertainty-aware estimator, a real Delhi smog episode (13–19 Nov 2026, 64 stations), the demo loader, and parameters tuned on real data. 34 tests pass.
 
+### App shell landed (19 Dec, Claude)
+
+The production shell and data layer are on `claude/awesome-hypatia-06kvc1` (PR it into `main`). **Build your screens against these now:**
+- **Data:** `useDashboard()` in `apps/web/src/data/useDashboard.ts` returns the `Dashboard` plus actions: `setAsOf`, `resetAsOf`, `makeStale(stationId)`, `clearStale(id?)`, `setAqiStandard`. The episode loads lazily (`data/demoSource.ts`). Import estimator code as `@caw/estimator` (Vite alias), not with relative paths.
+- **Shell:** `apps/web/src/App.tsx` (routes, video steps, onboarding), `app/AppShell.tsx` (header, Demo pill, India/US AQI toggle, nav), `app/ReplayBar.tsx` (replay clock), `app/Footer.tsx` (data credits, disclosed outage, health disclaimer), `app/router.ts` (hash routes `#/`, `#/ground/<id>`, `#/about`, `#/accuracy`), `app/format.ts` (IST time and number helpers; please reuse them).
+- **Dashboard:** `features/dashboard/`: `HeroCard`, `GroundCard` (with evidence and the stale simulator), `TimelineChart` (Recharts, log scale, lazy-loaded), `StationList`, plus reusable `FreshnessChip`, `GradeBadge` and `AqiPill`. Chris: use `FreshnessChip` and `AqiPill` in the station table.
+- **To plug in a screen:** export it from your folder and tell Claude, or add it yourself in a PR by adding a `NAV` entry and a route case in `App.tsx`. Share and alert buttons go in `DashboardScreen`'s `heroActions` slot (it receives the best `PracticeWindow`).
+- **Verified in a browser** (phone size, no console errors): the hero shows "Today 1:30–3:00 pm, North Ground, 58%, confidence B". "Simulate: North Campus goes quiet" switches it to "No clearly safe window", and Restore brings it back.
+- **Gotcha fixed:** Amplify's backend CLI pulls React 18 into the root `node_modules`; `vite.config.ts` now dedupes React. If you see "Cannot read properties of null (reading 'useContext')", pull this change.
+
 ### Krishna implementation update (19 Dec)
+
+**Integration status (Claude, 19 Dec):** Krishna's `Explainer`, `OnboardingOverlay`, `InversionStrip`, `VideoMode` and `isVideoMode()` are wired into the new shell **unchanged**. The compact `App.tsx` integration was replaced by the production shell, as planned. The inversion strip now sits under the Recharts plot (insets `PLOT_INSET_LEFT`/`RIGHT` in `TimelineChart.tsx`). Video mode has **5 steps** defined in `apps/web/src/app/videoScript.ts`: best window, how sure, Outer Ground's distant/old evidence, North's next-door monitor goes quiet (the recommendation flips), restore.
+
 
 Krishna's assigned UI components are implemented on branch `feat/krishna-onboarding-video-inversion`. A compact integration is also wired into the current `apps/web/src/App.tsx` scaffold so the components run against the recorded demo. This branch has not yet been opened as a PR or merged.
 
@@ -48,7 +61,7 @@ Every screen gets its data from one object: `Dashboard`, defined in `packages/es
 | --- | --- |
 | `packages/estimator/**` (the maths, pinned by tests) | Claude. Ask before changing anything here |
 | `amplify/**` (backend), `amplify.yml` | Claude + Lead (Lead owns `amplify/functions/schedule-alerts/` and `notify/`) |
-| `apps/web/src/data/`, `apps/web/src/app/` (shell, routing, header, Demo pill, time scrubber), `apps/web/src/index.css` | Claude (Krishna's compact demo wiring currently lives in `App.tsx`; coordinate replacement/merge with Claude) |
+| `apps/web/src/data/`, `apps/web/src/app/` (shell, routing, header, Demo pill, time scrubber), `apps/web/src/index.css` | Claude |
 | `apps/web/src/features/dashboard/` (hero card, ground cards, timeline + band, freshness chip) | Claude |
 | `apps/web/src/features/ground/`, `apps/web/src/features/accuracy/` | **Chris** |
 | `apps/web/src/features/onboarding/`, `apps/web/src/features/video/`, `apps/web/src/features/inversion/`, `apps/web/src/components/Explainer.tsx` | **Krishna** |

@@ -30,10 +30,10 @@ Legend: `[x]` done and seen working · `[~]` in progress · `[ ]` not started
 - [ ] 1. Live ingest (EventBridge rules: stations every 15 min, model hourly) into DynamoDB
 - [x] 2. Uncertainty-aware estimator per ground (§4 spec) with unit tests
 - [x] 3. Window finder: top 3 windows in next 48 h ranked by P(safe) × daylight × comfort (logic done; UI in Phase 3)
-- [ ] 4. Dashboard: hero card, per-ground timeline with band, ground cards with grade, freshness chip on every station
-- [ ] 5. Ground detail: evidence breakdown + station table
-- [ ] 6. Demo mode (recorded real Delhi smog episode, replay clock, scrubber, "Demo" pill) + "make this station stale" simulator
-- [ ] 7. First-run onboarding (3 steps), plain-language labels, tooltip on every grade
+- [x] 4. Dashboard: hero card, per-ground timeline with band, ground cards with grade, freshness chip on every station (verified in browser, phone size)
+- [~] 5. Ground detail: evidence breakdown on each ground card + monitor list done; full detail screen is Chris's
+- [x] 6. Demo mode (recorded real Delhi smog episode, replay clock, scrubber, "Demo" pill) + "make this station stale" simulator (flip verified in browser)
+- [x] 7. First-run onboarding (3 steps), plain-language labels, tooltip on every grade (Krishna's components, wired)
 - [ ] 8. Deployed on Amplify Hosting, demo mode by default, `?live=1` for live data
 
 ## Tier 2: standout (only after Tier 1 is deployed and committed)
@@ -66,7 +66,12 @@ Legend: `[x]` done and seen working · `[~]` in progress · `[ ]` not started
 - **Disclosed, engineered outage**: Bawana's readings are hidden from 10:00 to 19:00 IST on 15 Nov to reproduce "nearest station went quiet 3 h ago"; recorded in `episode.json` meta and to be shown in the demo UI.
 - **Forecasts > ~5 h ahead lean on the model** (tuned staleness term): station readings in Delhi stop predicting the air within hours across the diurnal cycle. Grades for tomorrow will honestly read C/D.
 
+- **Log-scale forecast chart**: uncertainty is multiplicative, and on a linear axis the honest overnight band (40–400+) was a solid wall.
+- **Recharts lazy-loaded**: first-paint JS 267 KB (85 KB gzip); chart and episode load after.
+- **"Fresh" = reported ≤ 2.5 h ago**: CPCB data normally arrives ~2 h late, so 3 h is visibly "ageing".
+
 ## Blockers / time-box log
+- Amplify backend CLI hoists React 18 into root `node_modules`; Recharts picked it up and crashed. Fixed with `resolve.dedupe` in `apps/web/vite.config.ts`.
 - ~~Dev container network blocked the data APIs~~: resolved (WinterHacks environment).
 - Official-docs check (18 Dec): **US EPA 2024 PM2.5 breakpoints verified** (EPA fact sheet); **low-cost correction base equation verified** (Barkjohn 2021 Eq. 10). Still unverified: CPCB NAQI breakpoints (cpcb.nic.in has a broken TLS chain; not bypassed) and the ≥ 30 µg/m³ extension (mdpi.com not reachable). **Team: please eyeball the NAQI table in `aqi.ts` against the CPCB page in a browser.**
 - Node's built-in `fetch` ignores `HTTPS_PROXY`: run scripts with `NODE_USE_ENV_PROXY=1` in the dev container.
