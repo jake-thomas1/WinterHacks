@@ -6,13 +6,22 @@
 
 ---
 
-## Where we are (18 Dec)
+## Where we are (19 Dec)
 
 Done and pushed to branch `claude/awesome-hypatia-06kvc1`:
 - **Phase 0:** project skeleton (web app, AWS Amplify backend skeleton, estimator package).
 - **Phase 1:** the uncertainty-aware estimator, a real Delhi smog episode (13–19 Nov 2026, 64 stations), the demo loader, and parameters tuned on real data. 34 tests pass.
 
-Still to build: the AWS backend, the whole UI, the Tier 2 extras and the docs. That's split across all five of us below, with **separate folders per person** so we don't overwrite each other.
+### Krishna implementation update (19 Dec)
+
+Krishna's assigned UI components are implemented on branch `feat/krishna-onboarding-video-inversion`. A compact integration is also wired into the current `apps/web/src/App.tsx` scaffold so the components run against the recorded demo. This branch has not yet been opened as a PR or merged.
+
+- The current shell calls `buildDashboard()` and loads the recorded demo episode directly. It has a practice-ground selector, PM2.5 median and 80% band chart, selected-time range control, grade/evidence explanations, freshness text, and the BLH strip. The full `useDashboard` hook and production shell remain Claude's work; coordinate before replacing or merging this compact integration.
+- Video mode uses the shared `isVideoMode()` helper for both `VideoMode` and onboarding suppression. The shell has three Right Arrow stages: best window, uncertainty band, and the Bawana three-hour stale simulation.
+- Runtime `buildDashboard()` check: all three grounds have 96/96 BLH points at the earliest replay time; the Bawana simulation marks the station stale and reports Bawana as Outer Ground's nearest station.
+- Verification passed: `npm install`, `npm test` (34 tests), `npm run typecheck`, `npm run lint`, and `npm run build`. Vite reports a 880 kB minified JS chunk (about 230 kB gzip); consider code splitting if this is a load-time concern.
+
+Still outstanding across the team: Phase 2 AWS backend and deployment, the full production dashboard and app shell, Chris's screens and data checks, Siva's share/about/docs, Lead's alerts, final submission docs, and human video/usability steps. Keep ownership boundaries below; the temporary `App.tsx` integration is an explicitly coordinated exception requested by Krishna and needs a merge handoff to Claude.
 
 ---
 
@@ -39,7 +48,7 @@ Every screen gets its data from one object: `Dashboard`, defined in `packages/es
 | --- | --- |
 | `packages/estimator/**` (the maths, pinned by tests) | Claude. Ask before changing anything here |
 | `amplify/**` (backend), `amplify.yml` | Claude + Lead (Lead owns `amplify/functions/schedule-alerts/` and `notify/`) |
-| `apps/web/src/data/`, `apps/web/src/app/` (shell, routing, header, Demo pill, time scrubber), `apps/web/src/index.css` | Claude |
+| `apps/web/src/data/`, `apps/web/src/app/` (shell, routing, header, Demo pill, time scrubber), `apps/web/src/index.css` | Claude (Krishna's compact demo wiring currently lives in `App.tsx`; coordinate replacement/merge with Claude) |
 | `apps/web/src/features/dashboard/` (hero card, ground cards, timeline + band, freshness chip) | Claude |
 | `apps/web/src/features/ground/`, `apps/web/src/features/accuracy/` | **Chris** |
 | `apps/web/src/features/onboarding/`, `apps/web/src/features/video/`, `apps/web/src/features/inversion/`, `apps/web/src/components/Explainer.tsx` | **Krishna** |
@@ -107,18 +116,24 @@ Need a change in someone else's folder? Ask them in the group chat; don't edit i
 
 ## Krishna: onboarding, explainers, inversion strip, video mode, then the video
 
-**Build**
-- [ ] **Onboarding overlay** (`features/onboarding/`): 3 short steps shown on first visit (remembered in `localStorage`). (1) "This is the best time and ground to practise." (2) "The shaded band shows how sure we are; wider means less sure." (3) "Every reading shows how far away and how old it is." Include Skip and Next buttons, and make it keyboard-accessible.
-- [ ] **Explainer tooltip** (`components/Explainer.tsx`): a small "i" button that opens a one-sentence explanation, used on every grade, band and percentage. Write the glossary text for grades A–D (from `gradeReason`), the 80% band, "chance safe" and "last reported".
-- [ ] **Inversion strip** (`features/inversion/InversionStrip.tsx`, props: `timeline: TimelinePoint[]`): a thin strip under the timeline coloured by `blh` (mixing height), with a one-line explainer: "Winter smog is trapped under a 'lid' of warm air; air usually clears when the lid lifts, often 1–4 pm."
-- [ ] **Video mode** (`features/video/`): when the URL has `?video=1`, hide dev chrome, enlarge text, and make the **→ key** step through the scripted states in `docs/demo-video-script.md` (Claude provides the list of states and the hook to trigger them).
-- **Starter prompt:** *"Build an accessible React + TypeScript + Tailwind v4 onboarding overlay: 3 steps, first visit only (localStorage), Skip and Next buttons, focus trapped while open, Esc closes it. Also build an Explainer component: a small 'i' button that toggles a one-sentence popover, keyboard- and screen-reader-friendly. Mobile-first and high contrast on a navy background."*
+### Completed implementation (19 Dec)
 
-**Test (19 Dec evening) and film (20 Dec)**
-- [ ] Run the **10-second test** with 3 people outside the team: give them the phone, say nothing, and ask "When and where should the team practise?" Send the notes to the chat.
-- [ ] Record the **demo video** at 1080p with OBS (`?video=1`), recording the voiceover separately. Edit to **2:50 or less** in DaVinci Resolve or CapCut. Get AWS console shots with the Lead. Upload by **20 Dec, 18:00 IST**.
+Implemented on branch `feat/krishna-onboarding-video-inversion`:
 
----
+- [x] **Onboarding overlay** (`apps/web/src/features/onboarding/OnboardingOverlay.tsx`): three first-visit steps, Skip/Next/Done, focus trap and restore, Escape close, and `localStorage` try/catch with an in-memory fallback. `disabled` suppresses it in video mode without recording completion.
+- [x] **Explainer** (`apps/web/src/components/Explainer.tsx`): accessible information button and popover for A-D grades, 80% band, chance safe, and last reported. Props enforce a topic or custom text. Popover is portalled to avoid chart-card clipping; Escape closes the popover before a containing dialog.
+- [x] **BLH strip** (`apps/web/src/features/inversion/InversionStrip.tsx`): non-interactive timestamp-positioned samples, metre thresholds and a cool palette distinct from AQI, missing-data hatch, one synchronized readout, and the assigned lid explanation. The component has an `enabled` flag and plot inset props. The compact `App.tsx` integration currently enables it under the SVG forecast plot; check alignment again when Claude's Recharts timeline replaces the temporary chart.
+- [x] **Video mode** (`apps/web/src/features/video/VideoMode.tsx`, `videoMode.ts`): shared `isVideoMode()` helper, presentation wrapper, larger type, and Right Arrow callback. The listener ignores text-entry controls and advances only when a state changes. The shell uses three stages: best window, uncertainty band, and Bawana stale simulation.
+- [x] **Current shell integration:** `apps/web/src/App.tsx` loads the real recorded episode, calls `buildDashboard()`, displays the selected ground forecast and BLH strip, syncs the strip readout with a forecast-time range control, and mounts onboarding/explainers/video mode. This is a compact integration on Krishna's request; Claude still owns the full `useDashboard` production shell and should coordinate the merge or replacement.
+- [x] **Verification:** `npm install`, `npm test` (34 passing), `npm run typecheck`, `npm run lint`, and `npm run build` pass. Runtime check: 96/96 BLH points for all three grounds over the earliest replay's 48-hour horizon; the Bawana simulation reports the station as stale.
+
+### Remaining flow
+
+1. **Coordinate integration with Claude:** port the demo data setup to `apps/web/src/data/useDashboard.ts` when it lands, preserve the `isVideoMode()` single-parser contract, wire the final video-state callback, and recheck the strip against the production Recharts plot area. Keep the strip behind its flag if any of those pieces are not ready.
+2. **Browser review before PR:** use a phone-sized viewport; verify first-visit and return-visit onboarding, keyboard focus/Escape behavior, all explainer placements, the video stages, and strip alignment/data. Capture a phone-sized screenshot for the PR.
+3. **PR flow:** keep the branch name `feat/krishna-<thing>`, rerun `npm install && npm test && npm run typecheck && npm run lint && npm run build` after integration changes, open a PR into `main`, and wait for the Lead to review and merge. Do not self-merge. Current branch has not yet been PR'd or merged.
+4. **Usability test (19 Dec evening):** with three people outside the team, hand them the phone, say nothing, ask “When and where should the team practise?”, and send their observations to the team chat. Do not claim this test is complete until it is actually run.
+5. **Video script and filming (20 Dec):** coordinate the formal `docs/demo-video-script.md` and shot list with Claude so they match the three implemented stages and the final app. Record at 1080p with OBS using `?video=1`, record voiceover separately, keep the edit at 2:50 or less, get AWS console shots with the Lead, and upload by 20 Dec, 18:00 IST.
 
 ## Siva: squad share, "Built on AWS" page, architecture doc, writeup
 
