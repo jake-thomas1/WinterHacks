@@ -1,8 +1,8 @@
 # Clear Air Window: who does what
 
-**Team:** Lead (you), Chris, Krishna, Siva. Claude (AI pair programmer) writes the code.
+**Team:** Lead (you), Chris, Krishna, Siva. Everyone builds with their own AI tools (Claude Pro / ChatGPT Pro), and the Claude Code session in this repo handles the core and integration.
 **Hard deadline:** Sun 20 Dec 2026, 23:59 IST. **Our target:** submit by **20 Dec, 20:00 IST**, which leaves 4 hours of slack.
-**Submission:** GitHub repo + written writeup + demo video under 3 minutes. Judges only see the video, so it gets the most care.
+**Submission:** GitHub repo + written writeup + demo video under 3 minutes. Judges only see the video.
 
 ---
 
@@ -12,89 +12,152 @@ Done and pushed to branch `claude/awesome-hypatia-06kvc1`:
 - **Phase 0:** project skeleton (web app, AWS Amplify backend skeleton, estimator package).
 - **Phase 1:** the uncertainty-aware estimator, a real Delhi smog episode (13–19 Nov 2026, 64 stations), the demo loader, and parameters tuned on real data. 34 tests pass.
 
-Up next (Claude builds, people unblock):
-- **Phase 2:** AWS backend: DynamoDB, EventBridge schedules, Lambdas, AppSync. **Blocked on the Lead's AWS setup.**
-- **Phase 3:** the dashboard UI, demo mode, the stale simulator and onboarding, then deploy to Amplify Hosting. That completes Tier 1.
-- **Phase 4:** Tier 2 extras (smog alerts by email, inversion strip, WhatsApp share, accuracy page).
-- **Phase 6:** README, writeup and video script.
-
-All the code so far was written by Claude. Each person's contribution is the work assigned below, and it's the human work the project can't ship without.
+Still to build: the AWS backend, the whole UI, the Tier 2 extras and the docs. That's split across all five of us below, with **separate folders per person** so we don't overwrite each other.
 
 ---
 
-## Lead (you): AWS owner and final decisions
+## How we build in parallel (read this first)
 
-You own the AWS account, so Phase 2 can't start until this is done. **Do it tonight (18 Dec).**
+### 1. One shared data contract, already written
+Every screen gets its data from one object: `Dashboard`, defined in `packages/estimator/src/dashboard.ts`. Its parts are `GroundView`, `PracticeWindow`, `TimelinePoint`, `StationStatus` and `Estimate` / `EvidenceItem` (in `types.ts`).
+- **Feature components take these types as props. They never fetch data themselves.** Claude's data layer fetches it, and the app shell passes it in.
+- To get a real `Dashboard` while developing (works offline):
+  ```ts
+  import { buildDashboard, loadEpisode, type Campus, type EpisodeFile } from '@caw/estimator';
+  import episode from '../../../../demo/episode.json';
+  import campus from '../../../../config/campus.json';
 
-- [ ] Sign in to an AWS account with the free tier available and pick the **Mumbai region (`ap-south-1`)**.
-- [ ] Create an **AWS Budget alarm** at $5/month with an email alert, so nothing can surprise us.
-- [ ] Open **AWS Amplify console → Create new app → GitHub**, choose `jake-thomas1/winterhacks`, branch `claude/awesome-hypatia-06kvc1` (or `main` once merged). Amplify reads `amplify.yml` from the repo; leave the build settings as they are.
-- [ ] In Amplify: **Hosting → Secrets → add `OPENAQ_API_KEY`** with our OpenAQ key (never commit it to git).
-- [ ] Send the team the **Amplify app URL** once the first build is green, and tell Claude if a build fails (paste the log).
-- [ ] Optional, for faster backend iteration: install the AWS CLI on your laptop, run `aws configure` with an IAM user that has the `AmplifyBackendDeployFullAccess` policy, then `npm install && npx ampx sandbox` in the repo.
-- [ ] Decide when to merge the branch into `main` (after Tier 1 is deployed).
-- [ ] **20 Dec:** submit on the hackathon portal (repo link, writeup, video link). Double-check the portal's exact requirements yourself.
+  const dashboard = buildDashboard(loadEpisode(episode as EpisodeFile), campus as Campus, {
+    asOf: new Date(episode.meta.defaultAsOf),
+  });
+  ```
+  Adjust the relative path to your file's depth. Claude will commit `apps/web/src/data/useDashboard.ts` and the app shell by **19 Dec, 10:00 IST**; after that, use the hook.
 
----
+### 2. Folder ownership (only edit your own folders)
 
-## Chris: data and accuracy checker
+| Folder / files | Owner |
+| --- | --- |
+| `packages/estimator/**` (the maths, pinned by tests) | Claude. Ask before changing anything here |
+| `amplify/**` (backend), `amplify.yml` | Claude + Lead (Lead owns `amplify/functions/schedule-alerts/` and `notify/`) |
+| `apps/web/src/data/`, `apps/web/src/app/` (shell, routing, header, Demo pill, time scrubber), `apps/web/src/index.css` | Claude |
+| `apps/web/src/features/dashboard/` (hero card, ground cards, timeline + band, freshness chip) | Claude |
+| `apps/web/src/features/ground/`, `apps/web/src/features/accuracy/` | **Chris** |
+| `apps/web/src/features/onboarding/`, `apps/web/src/features/video/`, `apps/web/src/features/inversion/`, `apps/web/src/components/Explainer.tsx` | **Krishna** |
+| `apps/web/src/features/share/`, `apps/web/src/features/about/`, `docs/architecture.md`, `docs/WRITEUP.md` | **Siva** |
+| `apps/web/src/features/alerts/` | **Lead** |
 
-The app's credibility depends on the numbers being right. Claude couldn't open two official sources from its container. **Due 19 Dec, midday.**
+Need a change in someone else's folder? Ask them in the group chat; don't edit it yourself. To get your screen on a route or into a layout, export the component and tell Claude, who wires it into `app/`.
 
-- [ ] **Check the Indian AQI (CPCB NAQI) PM2.5 table** in `packages/estimator/src/aqi.ts` (`NAQI_PM25`) against https://cpcb.nic.in/National-Air-Quality-Index/ in your browser. The expected values are Good 0–30, Satisfactory 31–60, Moderate 61–90, Poor 91–120, Very Poor 121–250 and Severe 250+. Confirm or correct them, then report back.
-- [ ] **Check the low-cost sensor correction for high readings** (≥ 30 µg/m³) in `packages/estimator/src/correction.ts` against Barkjohn et al. 2022, *Sensors* 22, 9669 (mdpi.com). Compare every coefficient.
-- [ ] **Review the health wording** (`advice` fields in `aqi.ts`). It must stay general and cautious ("consider reducing prolonged or heavy exertion"), not medical advice.
-- [ ] **Sanity-check the placeholder grounds** in `config/campus.json` (North, West and Outer Ground in Delhi). Are they believable places for a college team to practise? Suggest better names if they sound odd.
-- [ ] Once Phase 4 ships, read the "How accurate are we?" page and make sure it's honest and understandable.
+### 3. Git workflow
+1. **Tonight, the Lead merges** `claude/awesome-hypatia-06kvc1` into `main`, so everyone starts from the same code.
+2. Everyone else: `git checkout main && git pull && git checkout -b feat/<yourname>-<thing>` (for example `feat/chris-ground-detail`).
+3. Before every PR, all of these must pass: `npm install && npm test && npm run typecheck && npm run lint && npm run build`.
+4. Open a PR into `main` with a phone-sized screenshot. The Lead reviews and merges, and no one merges their own PR.
+5. Small PRs, often. Pull `main` at least twice a day.
 
----
-
-## Krishna: usability tester and video producer
-
-The judges ask: *"Would someone who isn't on your team know what to do with it?"* The video is the only thing they watch.
-
-**19 Dec, once the Phase 3 UI is deployed: usability**
-- [ ] Run the **10-second test** with at least **3 people outside the team**. Open the app on their phone, say nothing, and ask "When and where should the cricket team practise?" Note where they hesitate or tap the wrong thing, and send the notes to Claude.
-- [ ] Test on a **real phone outdoors** in daylight: is the text readable and are buttons easy to tap?
-- [ ] Try it in both **Chrome and Safari** (or an iPhone, if anyone has one).
-
-**20 Dec: the demo video**
-- [ ] Use the script in `docs/demo-video-script.md` (Claude writes it in Phase 6). Hard limit **under 3:00**, target **2:50**.
-- [ ] Record at **1080p** with OBS Studio (free). Open the app with `?video=1`, which hides dev chrome and enlarges text.
-- [ ] Record the voiceover separately for clean audio, then edit (DaVinci Resolve or CapCut, both free).
-- [ ] Capture **AWS console shots** with the Lead (EventBridge schedules, Lambda list, DynamoDB items, Amplify Hosting). The judges must clearly see where AWS fits.
-- [ ] Upload (YouTube unlisted works) and send the link to the Lead by **20 Dec, 18:00 IST**.
-
----
-
-## Siva: writeup and submission kit
-
-**19–20 Dec**
-- [ ] Read **`docs/WRITEUP.md`** once Claude drafts it (600–800 words, organised by the 5 judging criteria). Edit it so it sounds like our team, and check every claim against what the app actually does.
-- [ ] Take **README screenshots** on a phone-sized screen (hero card, ground detail, stale simulator before and after), plus a short **GIF** of the stale flip (ScreenToGif or Kap). Put them in `docs/img/` and send them to Claude to wire into the README.
-- [ ] Fill in the **Team section** of `README.md`: names and roles. Share GitHub usernames only if each person agrees.
-- [ ] **Proofread everything public**: README, writeup, and in-app text (onboarding, tooltips, labels). Look for typos, jargon and anything that overclaims.
-- [ ] Confirm the **attributions** are visible in the app and README: OpenAQ (CC BY 4.0), Open-Meteo (CC BY 4.0), CPCB/DPCC/IMD data.
-- [ ] **Final click-through on 20 Dec afternoon:** open the deployed link in a private window. It should open in demo mode with sensible content. Check that `?live=1` also loads.
+### 4. Rules for AI-written code (Claude Pro / ChatGPT Pro)
+- **Give your AI the context.** Paste in `PLAN.md`, this file, `packages/estimator/src/dashboard.ts`, `packages/estimator/src/types.ts` and the starter prompt in your section below.
+- **You own what you merge.** Read every line and run it in the browser before opening a PR. If you can't explain it, don't merge it.
+- **No new libraries** without asking in the chat. We already have React 19, Tailwind v4, Recharts, MapLibre GL and aws-amplify.
+- **UX rules (judged!):** every number shows its unit, an AQI colour and a "last reported X ago" age. Labels use plain English, tap targets are large, and the layout is mobile-first. Colour is never the only signal, and everything works with the keyboard.
+- **Nothing half-built is visible.** Unfinished work stays on your branch or behind a flag.
+- **Health wording** stays general and cautious ("consider reducing prolonged or heavy exertion"), never medical advice.
+- Never commit API keys or AWS credentials.
 
 ---
 
-## Everyone
+## Lead (you): AWS owner, alerts feature, final decisions
 
-- **Don't commit secrets** (API keys, AWS credentials). Use `.env` locally; `.env.example` shows the format.
-- **Report problems with a screenshot and the URL** you were on.
-- **Scope rule:** one feature that works beats five that almost do. If something isn't solid by **20 Dec, 14:00 IST**, we cut it instead of showing it half-built.
+**Tonight (18 Dec), because this blocks the backend:**
+- [ ] Merge `claude/awesome-hypatia-06kvc1` into `main`.
+- [ ] Sign in to an AWS account in the **Mumbai region (`ap-south-1`)** and create a **$5/month AWS Budget alarm** with an email alert.
+- [ ] **Amplify console → Create new app → GitHub** → `jake-thomas1/winterhacks`, branch `main`. Keep the build settings from `amplify.yml`.
+- [ ] Amplify **Hosting → Secrets → add `OPENAQ_API_KEY`**.
+- [ ] Optional: on your laptop, run `aws configure` with an IAM user that has the `AmplifyBackendDeployFullAccess` policy, then `npx ampx sandbox` for a personal test backend.
+- [ ] Share the Amplify URL with the team and paste any failed build log to Claude.
+
+**Build (19 Dec, after Claude's Phase 2 backend is merged): Tier 2 smog alerts**
+- [ ] `amplify/functions/schedule-alerts/`: when a `windows.updated` event arrives on the custom EventBridge bus, create, update or delete an **EventBridge Scheduler one-time schedule** 45 min before each good window.
+- [ ] `amplify/functions/notify/`: the schedule's target. It sends an **SNS email** ("North Ground looks good 13:30–15:00, 58% chance safe, grade B"), plus a "window closed" email if the window disappears.
+- [ ] `apps/web/src/features/alerts/`: a simple "Email me when a window opens" form (Cognito sign-in via Amplify Auth).
+- [ ] Test it end to end with your own email. This gets filmed for the video.
+- **Starter prompt:** *"In an AWS Amplify Gen 2 TypeScript project (attached: amplify/backend.ts, PLAN.md, TEAM_TASKS.md), add two Lambdas with defineFunction: schedule-alerts, triggered by an EventBridge rule on our custom bus for detail-type `windows.updated`, which creates or deletes EventBridge Scheduler one-time schedules (at() expressions, Asia/Kolkata) targeting the notify Lambda 45 minutes before each window; and notify, which publishes to an SNS topic with email subscriptions. Use least-privilege IAM via CDK in backend.ts. Subscriptions are stored in our DynamoDB table as SUB#<email> items."*
+
+**20 Dec:** do the final review and merges, and **submit on the portal** (check its exact requirements yourself).
+
+---
+
+## Chris: ground detail screen, accuracy page, data checks
+
+**Build**
+- [ ] **Ground detail screen** (`features/ground/GroundDetail.tsx`, props: `ground: GroundView`, `stations: StationStatus[]`):
+  - Plain-language **evidence breakdown** from `ground.now.evidence`, for example "25% from North Campus, DU, 324 m, reported 2 h ago, crosswind". Show each item's `weight` as a bar, plus its `reason` text.
+  - A **station table**: name, distance to this ground, latest PM2.5 with AQI colour, a **"last reported X ago" chip** (`ageLabel`), and a sensor type badge (reference or low-cost). Rows with `simulatedStale` show a clear "simulated stale" tag.
+  - A **"Make this station stale" button** on each row that calls an `onMakeStale(stationId)` prop (Claude wires the logic).
+  - A small **MapLibre map** of the ground and its stations. Use a free tile style that needs no key (for example OpenFreeMap), and check its usage terms.
+- [ ] **"How accurate are we?" page** (`features/accuracy/`): read `config/params.tuned.json` and show the leave-one-out results as a small table or chart. "Our first guess said 80% but was right only 38% of the time; after tuning on real Delhi data it's right 80% of the time."
+- **Starter prompt:** *"Build a mobile-first React + TypeScript + Tailwind v4 component GroundDetail with props { ground: GroundView; stations: StationStatus[]; onMakeStale(id: string): void } (types attached from dashboard.ts and types.ts). Show an evidence breakdown with weight bars and the reason text, a station table with an AQI-coloured PM2.5, a 'last reported' age chip and a sensor-type badge, and a MapLibre GL map of the ground and stations using a key-less tile style. Every number needs a unit and an age. Accessible: real table markup, labels, and colour never the only signal."*
+
+**Check (by 19 Dec, midday)**
+- [ ] Compare the **CPCB NAQI PM2.5 table** in `packages/estimator/src/aqi.ts` with https://cpcb.nic.in/National-Air-Quality-Index/ in a browser (Claude couldn't open that site). Report anything that differs; don't edit the file yourself.
+- [ ] Compare the **low-cost sensor correction for high readings** (`correction.ts`) with Barkjohn et al. 2022, *Sensors* 22, 9669.
+- [ ] Review the **health advice wording** in `aqi.ts`.
+
+---
+
+## Krishna: onboarding, explainers, inversion strip, video mode, then the video
+
+**Build**
+- [ ] **Onboarding overlay** (`features/onboarding/`): 3 short steps shown on first visit (remembered in `localStorage`). (1) "This is the best time and ground to practise." (2) "The shaded band shows how sure we are; wider means less sure." (3) "Every reading shows how far away and how old it is." Include Skip and Next buttons, and make it keyboard-accessible.
+- [ ] **Explainer tooltip** (`components/Explainer.tsx`): a small "i" button that opens a one-sentence explanation, used on every grade, band and percentage. Write the glossary text for grades A–D (from `gradeReason`), the 80% band, "chance safe" and "last reported".
+- [ ] **Inversion strip** (`features/inversion/InversionStrip.tsx`, props: `timeline: TimelinePoint[]`): a thin strip under the timeline coloured by `blh` (mixing height), with a one-line explainer: "Winter smog is trapped under a 'lid' of warm air; air usually clears when the lid lifts, often 1–4 pm."
+- [ ] **Video mode** (`features/video/`): when the URL has `?video=1`, hide dev chrome, enlarge text, and make the **→ key** step through the scripted states in `docs/demo-video-script.md` (Claude provides the list of states and the hook to trigger them).
+- **Starter prompt:** *"Build an accessible React + TypeScript + Tailwind v4 onboarding overlay: 3 steps, first visit only (localStorage), Skip and Next buttons, focus trapped while open, Esc closes it. Also build an Explainer component: a small 'i' button that toggles a one-sentence popover, keyboard- and screen-reader-friendly. Mobile-first and high contrast on a navy background."*
+
+**Test (19 Dec evening) and film (20 Dec)**
+- [ ] Run the **10-second test** with 3 people outside the team: give them the phone, say nothing, and ask "When and where should the team practise?" Send the notes to the chat.
+- [ ] Record the **demo video** at 1080p with OBS (`?video=1`), recording the voiceover separately. Edit to **2:50 or less** in DaVinci Resolve or CapCut. Get AWS console shots with the Lead. Upload by **20 Dec, 18:00 IST**.
+
+---
+
+## Siva: squad share, "Built on AWS" page, architecture doc, writeup
+
+**Build**
+- [ ] **Squad share** (`features/share/`), props: `window: PracticeWindow`:
+  - Write `buildWhatsAppText(window)` and `buildIcs(window)` as **pure functions with Vitest tests**. The text should read like: "🏏 Practice: Sun 15 Nov, 13:30–15:00 at North Ground. 58% chance the air stays Satisfactory (PM2.5 under 60). Confidence B. Data: CPCB/OpenAQ."
+  - The `.ics` file must follow RFC 5545, with correct CRLF line endings and IST times.
+  - A **Share button**: opens `https://wa.me/?text=...`, offers the `.ics` download, and uses the Web Share API when the phone supports it.
+- [ ] **"How it works / Built on AWS" page** (`features/about/`): a plain-English explanation of the hard part ("closest number" vs "estimate + band + grade + evidence") and the **architecture diagram**. That diagram shows EventBridge schedules → ingest Lambdas → DynamoDB → custom bus → compute Lambda → AppSync → Amplify Hosting, plus the Scheduler → Lambda → SNS alert path. List each AWS service with one line on *why* we use it. This page gets filmed for the video.
+- [ ] **`docs/architecture.md`** with the same diagram in Mermaid.
+- **Starter prompt:** *"Write two pure TypeScript functions with Vitest tests: buildWhatsAppText(window: PracticeWindow) and buildIcs(window: PracticeWindow), types attached. Times are in Asia/Kolkata. The .ics must be valid RFC 5545 (CRLF line endings, UID, DTSTAMP, DTSTART/DTEND in UTC with Z, escaped text). Then build a React + Tailwind v4 ShareButton that uses navigator.share when available, otherwise a wa.me link and a .ics download."*
+
+**Write (19–20 Dec)**
+- [ ] **`docs/WRITEUP.md`**: 600–800 words structured by the 5 judging criteria, in the team's voice. Claude will supply the numbers (backtest results, data sources). Every claim must match what the app actually does.
+- [ ] **README:** screenshots and a GIF of the stale flip (in `docs/img/`), plus the **Team section** (names and roles; GitHub usernames only if each person agrees).
+- [ ] **Proofread** all in-app text, and check the attributions: OpenAQ and Open-Meteo (CC BY 4.0), CPCB/DPCC/IMD.
+
+---
+
+## Claude (the Claude Code session in this repo): core and integration
+- **Phase 2:** DynamoDB writes, EventBridge schedules plus the custom bus, `ingestStations`, `ingestModel` and `computeWindows` Lambdas, and AppSync queries (`getDashboard`, `getGround`, `simulateStale`). Needs the Lead's AWS setup.
+- **Phase 3 core:** the data layer (`useDashboard`, demo replay clock, `?live=1`), app shell and routing, Demo pill and time scrubber, hero card, ground cards, timeline with band, freshness chips, and the stale simulator logic.
+- **Integration:** wire everyone's components in, keep `main` green, fix integration bugs.
+- **Phase 6:** video script and shot list, README core, and the numbers for the writeup.
+
+---
 
 ## Timeline
 
 | When (IST) | What | Who |
 | --- | --- | --- |
-| 18 Dec, tonight | AWS account, budget alarm, Amplify app, secret | Lead |
-| 18–19 Dec | Phase 2 backend + Phase 3 UI, deployed | Claude (+ Lead for AWS issues) |
-| 19 Dec, midday | NAQI + correction verified, health wording reviewed | Chris |
-| 19 Dec, evening | 10-second usability test, fixes sent to Claude | Krishna |
-| 19–20 Dec | Tier 2 features; README, writeup, video script drafts | Claude |
+| 18 Dec, tonight | Merge to `main`; AWS account, budget, Amplify app, secret | Lead |
+| 18 Dec, tonight | Start your feature on your branch (use the `buildDashboard` snippet) | Chris, Krishna, Siva |
+| 19 Dec, 10:00 | `useDashboard` hook + app shell on `main` | Claude |
+| 19 Dec, midday | NAQI + correction checked; Phase 2 backend deployed | Chris; Claude + Lead |
+| 19 Dec, 18:00 | **First PRs merged:** ground detail, onboarding + explainers, share + about page | Chris, Krishna, Siva |
+| 19 Dec, evening | 10-second usability test; alerts feature working | Krishna; Lead |
+| 20 Dec, 12:00 | Inversion strip, accuracy page, video mode merged; writeup draft | Krishna, Chris, Siva |
 | 20 Dec, 14:00 | **Feature freeze.** Anything shaky gets cut | All |
-| 20 Dec, 18:00 | Video uploaded; writeup and README final | Krishna, Siva |
+| 20 Dec, 18:00 | Video uploaded; writeup + README final | Krishna, Siva |
 | 20 Dec, 20:00 | **Submit** | Lead |
 | 20 Dec, 23:59 | Official deadline (our slack) | |
