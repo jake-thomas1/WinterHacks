@@ -13,12 +13,23 @@ Legend: `[x]` done and seen working · `[~]` in progress · `[ ]` not started
 - [x] `amplify.yml` for Amplify Hosting (backend pipeline-deploy then web build)
 - [x] `config/campus.json` with placeholder Delhi grounds
 - [x] `.env.example`, `.gitignore` (no secrets, no `amplify_outputs.json`)
-- [ ] **Waiting on team:** OpenAQ API key, AWS account/region (suggest `ap-south-1`), network access to the data APIs from the dev container
+- [x] OpenAQ key + data-API network access for the dev container (OpenAQ key saved as a network secret, never in git)
+- [ ] **Waiting on team:** AWS account/region (suggest `ap-south-1`), Amplify console connected to the repo, real campus + ground coordinates
+
+## Phase 1: estimator + real data
+- [x] `packages/estimator`: log-space fusion of bias-corrected CAMS model + time-shifted stations; variance from distance, staleness, sensor grade, wind geometry; correlation inflation; grades A–D with plain-English reasons; evidence breakdown
+- [x] NAQI + US EPA (2024) PM2.5 AQI, EPA low-cost-sensor humidity correction (EPA breakpoints + base correction verified against official sources; NAQI pending, see Blockers)
+- [x] Window finder: 30-min slots × P(safe) × daylight × comfort × fog × evening dew; top 3 windows ≥ 60 min, least-bad fallback
+- [x] `buildDashboard()`: one function used by both the Lambda (live) and the browser (demo), so they can't disagree
+- [x] `scripts/fetch-episode.ts` → `demo/episode.json`: real 13–19 Nov 2026 Delhi episode, 64 stations (58 reference, 6 low-cost), CAMS + weather at 67 points
+- [x] Demo loader `loadEpisode()` with replayed reporting delay (CPCB ~2 h, measured on the live feed)
+- [x] Leave-one-out backtest + `scripts/tune-params.ts`: tuned bands cover 80/77/79% at +0/+3/+6 h (hand-set guess: 38–42%); nowcast median error 36 µg/m³ vs 58 for model alone
+- [x] 34 Vitest tests incl. regression tests on the real episode that pin the demo story
 
 ## Tier 1: MUST ship
 - [ ] 1. Live ingest (EventBridge rules: stations every 15 min, model hourly) into DynamoDB
-- [ ] 2. Uncertainty-aware estimator per ground (§4 spec) with unit tests
-- [ ] 3. Window finder: top 3 windows in next 48 h ranked by P(safe) × daylight × comfort
+- [x] 2. Uncertainty-aware estimator per ground (§4 spec) with unit tests
+- [x] 3. Window finder: top 3 windows in next 48 h ranked by P(safe) × daylight × comfort (logic done; UI in Phase 3)
 - [ ] 4. Dashboard: hero card, per-ground timeline with band, ground cards with grade, freshness chip on every station
 - [ ] 5. Ground detail: evidence breakdown + station table
 - [ ] 6. Demo mode (recorded real Delhi smog episode, replay clock, scrubber, "Demo" pill) + "make this station stale" simulator
@@ -47,6 +58,16 @@ Legend: `[x]` done and seen working · `[~]` in progress · `[ ]` not started
 - **Amplify Hosting builds the backend** (`ampx pipeline-deploy` in `amplify.yml`), so production deploys need no local AWS credentials: connect the GitHub repo in the Amplify console.
 - **Event bus name is CDK-generated** (not hard-coded `clear-air-bus`) so a sandbox and the production branch can live in one account without a name clash; the name is published in `amplify_outputs.json` under `custom`.
 - **NAQI safe threshold defaults to PM2.5 ≤ 60 µg/m³** (upper bound of "Satisfactory"), configurable per campus.
+- **Placeholder grounds placed against the real monitor network**: North (monitor 0.3 km), West (4.0 km), Outer (9.9 km, next 13 km). No "South Ground": south Delhi/Gurugram/Faridabad/Noida is too densely monitored for a 10 km gap, and curating stations to fake one would misrepresent the data.
+- **Sensor grade by provider, not OpenAQ `isMonitor`**: that flag is false for several newer CPCB sites (JNU, IIT Delhi, ...).
+- **Correlation inflation + top-5 stations**: neighbouring monitors share errors; without this, 40 Delhi monitors would fake near-certainty.
+- **Parameters tuned on real data, not guessed**: first guess was badly overconfident (38% coverage of 80% bands). Delhi PM2.5 differs up to 2× between monitors 1–2 km apart.
+- **Demo starts 15 Nov 13:00 IST** (smog just broke): chosen by scanning the episode for the moment where the next-door monitor decides the recommendation. Making that one monitor stale removes the North window, which is a real effect, not staged. Making a single station stale elsewhere barely matters (Delhi's dense network backs it up): worth saying in the writeup.
+- **Disclosed, engineered outage**: Bawana's readings are hidden from 10:00 to 19:00 IST on 15 Nov to reproduce "nearest station went quiet 3 h ago"; recorded in `episode.json` meta and to be shown in the demo UI.
+- **Forecasts > ~5 h ahead lean on the model** (tuned staleness term): station readings in Delhi stop predicting the air within hours across the diurnal cycle. Grades for tomorrow will honestly read C/D.
 
 ## Blockers / time-box log
-- Dev container network blocks `api.openaq.org` and `air-quality-api.open-meteo.com`; access requested. Until granted, the episode fetch script can be run on a teammate's laptop.
+- ~~Dev container network blocked the data APIs~~: resolved (WinterHacks environment).
+- Official-docs check (18 Dec): **US EPA 2024 PM2.5 breakpoints verified** (EPA fact sheet); **low-cost correction base equation verified** (Barkjohn 2021 Eq. 10). Still unverified: CPCB NAQI breakpoints (cpcb.nic.in has a broken TLS chain; not bypassed) and the ≥ 30 µg/m³ extension (mdpi.com not reachable). **Team: please eyeball the NAQI table in `aqi.ts` against the CPCB page in a browser.**
+- Node's built-in `fetch` ignores `HTTPS_PROXY`: run scripts with `NODE_USE_ENV_PROXY=1` in the dev container.
+- `kTimePerHour` tuned to the edge of its grid (0.15); objective is flat there. Revisit in the daily backtest.

@@ -15,7 +15,8 @@
     "typecheck": "npm run typecheck --workspaces --if-present && tsc -p amplify/tsconfig.json --noEmit",
     "lint": "npm run lint --workspaces --if-present",
     "sandbox": "ampx sandbox",
-    "fetch-episode": "tsx scripts/fetch-episode.ts"
+    "fetch-episode": "tsx scripts/fetch-episode.ts",
+    "tune": "tsx scripts/tune-params.ts"
   },
   "engines": {
     "node": ">=20"
