@@ -27,7 +27,7 @@ Legend: `[x]` done and seen working · `[~]` in progress · `[ ]` not started
 - [x] 34 Vitest tests incl. regression tests on the real episode that pin the demo story
 
 ## Tier 1: MUST ship
-- [ ] 1. Live ingest (EventBridge rules: stations every 15 min, model hourly) into DynamoDB
+- [~] 1. Live ingest (EventBridge rules: stations every 15 min, model hourly) into DynamoDB. **Code done and tested offline (19 Dec)**: real OpenAQ + Open-Meteo through the exact Lambda code into an in-memory table (`npm run live-dry-run`), offline CDK synth of every stack, bundled Lambdas load, `?live=1` verified in the browser against a mocked AppSync with the real Amplify client. **Waiting on the AWS account to deploy.**
 - [x] 2. Uncertainty-aware estimator per ground (§4 spec) with unit tests
 - [x] 3. Window finder: top 3 windows in next 48 h ranked by P(safe) × daylight × comfort (logic done; UI in Phase 3)
 - [x] 4. Dashboard: hero card, per-ground timeline with band, ground cards with grade, freshness chip on every station (verified in browser, phone size)
@@ -45,6 +45,14 @@ Legend: `[x]` done and seen working · `[~]` in progress · `[ ]` not started
 ## Tier 3: only if everything above is solid
 - [ ] 13. Cricket session planner (drill intensity, inhaled-dose estimate, sensitive-player mode)
 - [ ] 14. "Ask the pitch" Strands agent on Bedrock, calling the estimator as tools
+
+## Phase 2: backend (code done 19 Dec, deploy waiting on AWS account)
+- [x] `amplify/functions/shared/pipeline.ts`: ingestStations, ingestModel, computeWindows, readLatest against a `Db` interface (DynamoDB in Lambda, in-memory offline)
+- [x] Lambdas (Node 24): `ingest-stations` (15 min), `ingest-model` (hourly), `compute-windows` (on `airdata.ingested`, emits `windows.updated`), `get-dashboard` (AppSync resolver)
+- [x] CDK in `backend.ts`: table, custom bus, 3 EventBridge rules, least-privilege grants; OPENAQ_API_KEY as Amplify `secret()`
+- [x] AppSync `getDashboard` (guest access via Cognito identity pool); web `?live=1` fetches it, falls back to the demo with the reason
+- [x] 7 backend tests (stored by reported time, dedupe, partial failure, feed outage → grade D, browser recompute = Lambda result, retries, weather fallback)
+- [ ] Deploy (`ampx sandbox` or Amplify Hosting) and check real items land in DynamoDB
 
 ## Phase 6: submission kit
 - [ ] `README.md` (problem, persona, live link, screenshots, hard-part diagram, architecture, AWS services and why, run locally, Free Tier cost, limitations, team)
@@ -70,7 +78,14 @@ Legend: `[x]` done and seen working · `[~]` in progress · `[ ]` not started
 - **Recharts lazy-loaded**: first-paint JS 267 KB (85 KB gzip); chart and episode load after.
 - **"Fresh" = reported ≤ 2.5 h ago**: CPCB data normally arrives ~2 h late, so 3 h is visibly "ageing".
 
+- **Browser recomputes from the snapshot**: the API returns the compact snapshot (gzipped, ~45 KB) rather than a finished dashboard, so the stale simulator works on live data with the same estimator. `simulateStale`/`getGround` server queries were dropped as redundant.
+- **Lambdas on Node 24**: Node 20 on Lambda was deprecated on 30 Apr 2026 (CDK validation warned).
+- **Table, bus and rules live in the functions' stack**: avoids the Amplify cross-stack cycle (rules → functions → table).
+- **Model items are one run per location** (`MODEL#<lat,lon>/RUN#<iso>`, hourly arrays) instead of one item per hour: 66 writes an hour instead of ~6,000, which keeps DynamoDB cost near zero.
+
 ## Blockers / time-box log
+- Open-Meteo's free weather API returned "daily request limit exceeded" from the dev container's shared IP (19 Dec, recovered within the hour). Lambda IPs are shared too, so air quality and weather are fetched independently and the app works without weather.
+- OpenAQ's `datetimeLast` runs 1–2 h ahead of the `/hours` aggregates; ingest treats it only as "maybe new" and dedupes on stored readings.
 - Amplify backend CLI hoists React 18 into root `node_modules`; Recharts picked it up and crashed. Fixed with `resolve.dedupe` in `apps/web/vite.config.ts`.
 - ~~Dev container network blocked the data APIs~~: resolved (WinterHacks environment).
 - Official-docs check (18 Dec): **US EPA 2024 PM2.5 breakpoints verified** (EPA fact sheet); **low-cost correction base equation verified** (Barkjohn 2021 Eq. 10). Still unverified: CPCB NAQI breakpoints (cpcb.nic.in has a broken TLS chain; not bypassed) and the ≥ 30 µg/m³ extension (mdpi.com not reachable). **Team: please eyeball the NAQI table in `aqi.ts` against the CPCB page in a browser.**

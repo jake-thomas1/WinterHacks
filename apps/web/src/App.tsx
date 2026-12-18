@@ -6,6 +6,7 @@
 import { useCallback, useState } from 'react';
 import AppShell, { type NavItem } from './app/AppShell';
 import Footer from './app/Footer';
+import LiveStatus from './app/LiveStatus';
 import ReplayBar from './app/ReplayBar';
 import { useRoute } from './app/router';
 import { VIDEO_STEPS } from './app/videoScript';
@@ -46,13 +47,15 @@ export default function App() {
         nav={NAV}
         current={route.name}
         videoMode={videoMode}
-        footer={<Footer meta={data.demo?.meta} aqiStandard={data.aqiStandard} />}
+        footer={<Footer meta={data.mode === 'demo' ? data.demo?.meta : undefined} aqiStandard={data.aqiStandard} />}
       >
-        {data.requestedMode === 'live' && data.mode === 'demo' && (
+        {data.requestedMode === 'live' && data.mode === 'demo' && data.liveIssue && (
           <p role="status" className="rounded-2xl border border-sky-300/40 bg-sky-300/10 px-4 py-3 text-sm">
-            Live data isn't switched on yet, so you're seeing the recorded demo.
+            Live data isn't available because {data.liveIssue}, so you're seeing the recorded demo instead.
           </p>
         )}
+
+        {data.live && data.asOf && <LiveStatus live={data.live} now={data.asOf} />}
 
         {videoMode && (
           <div aria-live="polite" className="rounded-2xl border border-sky-300/30 bg-navy-800 px-4 py-3">
@@ -61,7 +64,7 @@ export default function App() {
           </div>
         )}
 
-        {data.demo && data.asOf && (
+        {data.mode === 'demo' && data.demo && data.asOf && (
           <ReplayBar demo={data.demo} asOf={data.asOf} onChange={data.setAsOf} onReset={data.resetAsOf} compact={videoMode} />
         )}
 
