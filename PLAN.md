@@ -18,7 +18,7 @@ Legend: `[x]` done and seen working · `[~]` in progress · `[ ]` not started
 
 ## Phase 1: estimator + real data
 - [x] `packages/estimator`: log-space fusion of bias-corrected CAMS model + time-shifted stations; variance from distance, staleness, sensor grade, wind geometry; correlation inflation; grades A–D with plain-English reasons; evidence breakdown
-- [x] NAQI + US EPA (2024) PM2.5 AQI, EPA low-cost-sensor humidity correction (**values pending check against official docs: hosts blocked, see Blockers**)
+- [x] NAQI + US EPA (2024) PM2.5 AQI, EPA low-cost-sensor humidity correction (EPA breakpoints + base correction verified against official sources; NAQI pending, see Blockers)
 - [x] Window finder: 30-min slots × P(safe) × daylight × comfort × fog × evening dew; top 3 windows ≥ 60 min, least-bad fallback
 - [x] `buildDashboard()`: one function used by both the Lambda (live) and the browser (demo), so they can't disagree
 - [x] `scripts/fetch-episode.ts` → `demo/episode.json`: real 13–19 Nov 2026 Delhi episode, 64 stations (58 reference, 6 low-cost), CAMS + weather at 67 points
@@ -68,6 +68,6 @@ Legend: `[x]` done and seen working · `[~]` in progress · `[ ]` not started
 
 ## Blockers / time-box log
 - ~~Dev container network blocked the data APIs~~: resolved (WinterHacks environment).
-- Official docs for AQI breakpoints / PurpleAir correction (epa.gov, cpcb.nic.in, copernicus.org) are blocked from the dev container; values written from the published tables and flagged "pending" in `aqi.ts` / `correction.ts` until checked.
+- Official-docs check (18 Dec): **US EPA 2024 PM2.5 breakpoints verified** (EPA fact sheet); **low-cost correction base equation verified** (Barkjohn 2021 Eq. 10). Still unverified: CPCB NAQI breakpoints (cpcb.nic.in has a broken TLS chain; not bypassed) and the ≥ 30 µg/m³ extension (mdpi.com not reachable). **Team: please eyeball the NAQI table in `aqi.ts` against the CPCB page in a browser.**
 - Node's built-in `fetch` ignores `HTTPS_PROXY`: run scripts with `NODE_USE_ENV_PROXY=1` in the dev container.
 - `kTimePerHour` tuned to the edge of its grid (0.15); objective is flat there. Revisit in the daily backtest.

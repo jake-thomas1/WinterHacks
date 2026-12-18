@@ -1,12 +1,20 @@
 /**
  * AQI scales for PM2.5.
  *
- * VERIFICATION STATUS: pending. The official pages could not be opened from
- * the dev container (network allowlist). Values below must be checked against:
- *  - US EPA, 2024 PM NAAQS AQI update (effective 6 May 2024):
+ * Sources and verification status (checked 18 Dec 2026):
+ *  - US EPA, VERIFIED against the 2024 PM NAAQS AQI fact sheet (effective 6 May 2024):
  *    https://www.epa.gov/system/files/documents/2024-02/pm-naaqs-air-quality-index-fact-sheet.pdf
- *  - CPCB National Air Quality Index:
- *    https://cpcb.nic.in/National-Air-Quality-Index/
+ *    Good 0.0–9.0, Moderate 9.1–35.4, USG 35.5–55.4, Unhealthy 55.5–125.4,
+ *    Very Unhealthy 125.5–225.4, Hazardous 225.5+ (301+). The fact sheet gives no
+ *    upper end for Hazardous; we anchor 325.4 = 500 per EPA's 2024 Technical
+ *    Assistance Document for AQI reporting (not re-checked here).
+ *    Bands are joined at the upper breakpoint (e.g. 9.0) so the scale is continuous
+ *    for unrounded estimates; EPA's official procedure truncates PM2.5 to 0.1 first.
+ *  - CPCB NAQI, NOT YET VERIFIED: https://cpcb.nic.in/National-Air-Quality-Index/
+ *    could not be opened from the dev container (the site serves an incomplete TLS
+ *    certificate chain). Values are the published NAQI PM2.5 (24-h) breakpoints
+ *    0–30 / 31–60 / 61–90 / 91–120 / 121–250 / 250+; the Severe upper anchor
+ *    (380 = 500) is a convention for interpolation only. TODO: check in a browser.
  * NAQI is defined on 24-hour averages and US AQI on 24-hour (NowCast for
  * hourly reporting); we apply them to hourly estimates as an *indicative*
  * category, and the UI says so.
