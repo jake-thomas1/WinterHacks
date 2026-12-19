@@ -6,8 +6,7 @@
  * Objective: mean log-RMSE across horizons, plus a penalty for 80%-band
  * coverage drifting from 80% (so the bands are honest, not just the centre).
  * Writes the winning parameters and the scores to config/params.tuned.json.
- * In-sample on one week of data: a starting point, re-tuned daily by the
- * backtest Lambda on live data (Tier 2).
+ * In-sample on one week of data: a starting point; re-run it on fresh weeks of data.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';

@@ -38,7 +38,7 @@ Legend: `[x]` done and seen working · `[~]` in progress · `[ ]` not started
 
 ## Tier 2: standout (only after Tier 1 is deployed and committed)
 - [ ] 9. Smog alerts: EventBridge Scheduler one-time schedule 45 min before window → Lambda → SNS email; "window closed" on cancel
-- [ ] 10. Inversion strip (BLH / 2 m vs 850 hPa) with one-line explainer
+- [x] 10. Inversion strip ("Mixing height" under every forecast chart, from boundary-layer height) with the one-line explainer (Krishna)
 - [x] 11. Squad share: WhatsApp message, `.ics` with a 45-min reminder, copy button; demo shares are labelled as demo (6 tests; verified in browser)
 - [~] 12. "How accurate are we?" page (`#/accuracy`): leave-one-out results in plain words, coverage bars vs 80% target, error table, honest limits, and an in-browser re-run that reproduces the stored numbers (verified). Not built: a daily backtest Lambda on live data (params are tuned offline by `npm run tune`).
 
