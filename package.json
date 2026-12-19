@@ -11,7 +11,7 @@
   "scripts": {
     "dev": "npm run dev -w apps/web",
     "build": "npm run build -w packages/estimator && npm run build -w apps/web",
-    "test": "npm run test -w packages/estimator && vitest run amplify",
+    "test": "npm run test -w packages/estimator && vitest run amplify apps/web/src",
     "typecheck": "npm run typecheck --workspaces --if-present && tsc -p amplify/tsconfig.json --noEmit",
     "lint": "npm run lint --workspaces --if-present",
     "sandbox": "ampx sandbox",

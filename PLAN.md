@@ -39,7 +39,7 @@ Legend: `[x]` done and seen working · `[~]` in progress · `[ ]` not started
 ## Tier 2: standout (only after Tier 1 is deployed and committed)
 - [ ] 9. Smog alerts: EventBridge Scheduler one-time schedule 45 min before window → Lambda → SNS email; "window closed" on cancel
 - [ ] 10. Inversion strip (BLH / 2 m vs 850 hPa) with one-line explainer
-- [ ] 11. Squad share: WhatsApp text + `.ics`
+- [x] 11. Squad share: WhatsApp message, `.ics` with a 45-min reminder, copy button; demo shares are labelled as demo (6 tests; verified in browser)
 - [ ] 12. "How accurate are we?" leave-one-out backtest page (daily Lambda), tunes estimator params
 
 ## Tier 3: only if everything above is solid

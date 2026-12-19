@@ -15,6 +15,7 @@ import { useDashboard } from './data/useDashboard';
 import DashboardScreen from './features/dashboard/DashboardScreen';
 import GroundScreen from './features/ground/GroundScreen';
 import AboutScreen from './features/about/AboutScreen';
+import ShareButtons from './features/share/ShareButtons';
 import OnboardingOverlay from './features/onboarding/OnboardingOverlay';
 import VideoMode from './features/video/VideoMode';
 import { isVideoMode } from './features/video/videoMode';
@@ -110,6 +111,25 @@ export default function App() {
             onMakeStale={(id) => data.makeStale(id)}
             onClearStale={(id) => data.clearStale(id)}
             groundDetailHref={(id) => href({ name: 'ground', id })}
+            heroActions={
+              videoMode
+                ? undefined
+                : (w) => {
+                    const g = campus.grounds.find((x) => x.id === w.groundId);
+                    return (
+                      <ShareButtons
+                        window={w}
+                        ctx={{
+                          threshold: data.dashboard!.threshold,
+                          url: `${window.location.origin}${window.location.pathname}${data.mode === 'live' ? '?live=1' : ''}`,
+                          demo: data.mode === 'demo',
+                          lat: g?.lat,
+                          lon: g?.lon,
+                        }}
+                      />
+                    );
+                  }
+            }
           />
         )}
       </AppShell>
