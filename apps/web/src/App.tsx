@@ -14,6 +14,7 @@ import { campus } from './data/demoSource';
 import { useDashboard } from './data/useDashboard';
 import DashboardScreen from './features/dashboard/DashboardScreen';
 import GroundScreen from './features/ground/GroundScreen';
+import AboutScreen from './features/about/AboutScreen';
 import OnboardingOverlay from './features/onboarding/OnboardingOverlay';
 import VideoMode from './features/video/VideoMode';
 import { isVideoMode } from './features/video/videoMode';
@@ -21,7 +22,10 @@ import { isVideoMode } from './features/video/videoMode';
 const videoMode = isVideoMode();
 
 /** Screens that exist. Teammates add theirs here as they land (Ground details, How it works, Accuracy). */
-const NAV: NavItem[] = [{ route: { name: 'dashboard' }, label: 'Today' }];
+const NAV: NavItem[] = [
+  { route: { name: 'dashboard' }, label: 'Today' },
+  { route: { name: 'about' }, label: 'How it works' },
+];
 
 export default function App() {
   const data = useDashboard();
@@ -38,6 +42,8 @@ export default function App() {
     return true;
   }, [videoStep, data]);
   const focus = videoMode ? VIDEO_STEPS[videoStep]!.focus : focusGround;
+  // Static pages don't need the data controls.
+  const dataScreen = videoMode || (route.name !== 'about' && route.name !== 'accuracy');
 
   return (
     <VideoMode enabled={videoMode} onStep={advance}>
@@ -56,7 +62,7 @@ export default function App() {
           </p>
         )}
 
-        {data.live && data.asOf && <LiveStatus live={data.live} now={data.asOf} />}
+        {dataScreen && data.live && data.asOf && <LiveStatus live={data.live} now={data.asOf} />}
 
         {videoMode && (
           <div aria-live="polite" className="rounded-2xl border border-sky-300/30 bg-navy-800 px-4 py-3">
@@ -65,11 +71,11 @@ export default function App() {
           </div>
         )}
 
-        {data.mode === 'demo' && data.demo && data.asOf && (
+        {dataScreen && data.mode === 'demo' && data.demo && data.asOf && (
           <ReplayBar demo={data.demo} asOf={data.asOf} onChange={data.setAsOf} onReset={data.resetAsOf} compact={videoMode} />
         )}
 
-        {data.status === 'loading' && (
+        {dataScreen && data.status === 'loading' && (
           <div role="status" className="space-y-4" aria-label="Loading">
             <div className="h-56 animate-pulse rounded-3xl bg-navy-800" />
             <div className="h-72 animate-pulse rounded-3xl bg-navy-800" />
@@ -77,7 +83,7 @@ export default function App() {
           </div>
         )}
 
-        {data.status === 'error' && (
+        {dataScreen && data.status === 'error' && (
           <div role="alert" className="rounded-3xl border border-red-300/40 bg-red-400/10 p-5">
             <p className="font-semibold">We couldn't load the air-quality data.</p>
             <p className="mt-1 text-sm text-haze-300">Check your connection and reload the page. ({data.error})</p>
@@ -94,7 +100,9 @@ export default function App() {
           />
         )}
 
-        {data.status === 'ready' && data.dashboard && (route.name !== 'ground' || videoMode) && (
+        {route.name === 'about' && !videoMode && <AboutScreen />}
+
+        {dataScreen && data.status === 'ready' && data.dashboard && (route.name !== 'ground' || videoMode) && (
           <DashboardScreen
             dashboard={data.dashboard}
             focusGround={focus}
@@ -105,7 +113,7 @@ export default function App() {
           />
         )}
       </AppShell>
-      <OnboardingOverlay disabled={videoMode} />
+      <OnboardingOverlay disabled={videoMode || route.name !== 'dashboard'} />
     </VideoMode>
   );
 }

@@ -56,7 +56,7 @@ Legend: `[x]` done and seen working · `[~]` in progress · `[ ]` not started
 
 ## Phase 6: submission kit
 - [ ] `README.md` (problem, persona, live link, screenshots, hard-part diagram, architecture, AWS services and why, run locally, Free Tier cost, limitations, team)
-- [ ] `docs/architecture.md` with Mermaid diagram (+ in-app "Built on AWS" page)
+- [x] `docs/architecture.md` with Mermaid diagram + in-app "How it works / Built on AWS" page (`#/about`, verified at 390 px and 1080p)
 - [ ] `docs/WRITEUP.md` (600–800 words, by judging criteria)
 - [ ] `docs/demo-video-script.md` (≤ 2:50) + shot checklist
 - [ ] Final pass: build, lint, typecheck, tests, mobile Lighthouse, first-time-user click-through
