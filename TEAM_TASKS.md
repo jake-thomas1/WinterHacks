@@ -6,9 +6,13 @@
 
 ---
 
-## Where we are (19 Dec)
+## Where we are (20 Dec, early morning)
 
-Done and pushed to branch `claude/awesome-hypatia-06kvc1`:
+- **On `main`:** app shell, dashboard, demo mode, onboarding/explainers/strip/video mode, and the AWS backend code.
+- **In PR #6 (waiting for the Lead to merge):** ground details, squad share, accuracy page, How it works page, README, writeup, video script.
+- **Not done:** deploying to AWS, smog email alerts, Chris's data checks, the usability test, the video.
+
+Earlier:
 - **Phase 0:** project skeleton (web app, AWS Amplify backend skeleton, estimator package).
 - **Phase 1:** the uncertainty-aware estimator, a real Delhi smog episode (13–19 Nov 2026, 64 stations), the demo loader, and parameters tuned on real data. 34 tests pass.
 
@@ -90,8 +94,12 @@ Need a change in someone else's folder? Ask them in the group chat; don't edit i
 
 ## Lead (you): AWS owner, alerts feature, final decisions
 
+- [x] Merge the app shell (PR #4) and the AWS backend (PR #5) into `main`.
+- [ ] Merge PR #6 (ground details, share, accuracy, How it works, docs) so Amplify deploys it.
+
 **19 Dec, as soon as you have the AWS account (blocks going live). The backend code is already written and tested; this is just deploying it:**
-- [ ] Sign in to AWS, switch the region to **Mumbai (`ap-south-1`)**, and create a **$5/month AWS Budget alarm** with an email alert.
+- [x] Create the AWS account (done 19 Dec).
+- [ ] Switch the region to **Mumbai (`ap-south-1`)** and create a **$5/month AWS Budget alarm** with an email alert.
 - [ ] **Amplify console → Create new app → GitHub** → `jake-thomas1/winterhacks`, branch `main`. Keep the build settings from `amplify.yml`. Let the service role be created.
 - [ ] Amplify app → **Hosting → Secrets → Manage secrets → add `OPENAQ_API_KEY`** (the same OpenAQ key), then **Redeploy** the branch.
 - [ ] When the build is green, wait 15 minutes and open the site with **`?live=1`**. You should see a green **LIVE** pill and "Forecast updated X min ago".
@@ -112,12 +120,12 @@ Need a change in someone else's folder? Ask them in the group chat; don't edit i
 ## Chris: ground detail screen, accuracy page, data checks
 
 **Build**
-- [ ] **Ground detail screen** (`features/ground/GroundDetail.tsx`, props: `ground: GroundView`, `stations: StationStatus[]`):
+- [x] **Done 19 Dec (PR #6):** built as `features/ground/GroundScreen.tsx` with an SVG map instead of MapLibre (no tile server to fail on camera). Original brief: **Ground detail screen** (`features/ground/GroundDetail.tsx`, props: `ground: GroundView`, `stations: StationStatus[]`):
   - Plain-language **evidence breakdown** from `ground.now.evidence`, for example "25% from North Campus, DU, 324 m, reported 2 h ago, crosswind". Show each item's `weight` as a bar, plus its `reason` text.
   - A **station table**: name, distance to this ground, latest PM2.5 with AQI colour, a **"last reported X ago" chip** (`ageLabel`), and a sensor type badge (reference or low-cost). Rows with `simulatedStale` show a clear "simulated stale" tag.
   - A **"Make this station stale" button** on each row that calls an `onMakeStale(stationId)` prop (Claude wires the logic).
   - A small **MapLibre map** of the ground and its stations. Use a free tile style that needs no key (for example OpenFreeMap), and check its usage terms.
-- [ ] **"How accurate are we?" page** (`features/accuracy/`): read `config/params.tuned.json` and show the leave-one-out results as a small table or chart. "Our first guess said 80% but was right only 38% of the time; after tuning on real Delhi data it's right 80% of the time."
+- [x] **Done 19 Dec (PR #6), with an in-browser re-run button.** **"How accurate are we?" page** (`features/accuracy/`): read `config/params.tuned.json` and show the leave-one-out results as a small table or chart. "Our first guess said 80% but was right only 38% of the time; after tuning on real Delhi data it's right 80% of the time."
 - **Starter prompt:** *"Build a mobile-first React + TypeScript + Tailwind v4 component GroundDetail with props { ground: GroundView; stations: StationStatus[]; onMakeStale(id: string): void } (types attached from dashboard.ts and types.ts). Show an evidence breakdown with weight bars and the reason text, a station table with an AQI-coloured PM2.5, a 'last reported' age chip and a sensor-type badge, and a MapLibre GL map of the ground and stations using a key-less tile style. Every number needs a unit and an age. Accessible: real table markup, labels, and colour never the only signal."*
 
 **Check (by 19 Dec, midday)**
@@ -151,17 +159,17 @@ Implemented on branch `feat/krishna-onboarding-video-inversion`:
 ## Siva: squad share, "Built on AWS" page, architecture doc, writeup
 
 **Build**
-- [ ] **Squad share** (`features/share/`), props: `window: PracticeWindow`:
+- [x] **Done 19 Dec (PR #6):** `features/share/` (pure functions + 6 tests, WhatsApp link, `.ics`, copy button; no Web Share API). **Squad share** (`features/share/`), props: `window: PracticeWindow`:
   - Write `buildWhatsAppText(window)` and `buildIcs(window)` as **pure functions with Vitest tests**. The text should read like: "🏏 Practice: Sun 15 Nov, 13:30–15:00 at North Ground. 58% chance the air stays Satisfactory (PM2.5 under 60). Confidence B. Data: CPCB/OpenAQ."
   - The `.ics` file must follow RFC 5545, with correct CRLF line endings and IST times.
   - A **Share button**: opens `https://wa.me/?text=...`, offers the `.ics` download, and uses the Web Share API when the phone supports it.
-- [ ] **"How it works / Built on AWS" page** (`features/about/`): a plain-English explanation of the hard part ("closest number" vs "estimate + band + grade + evidence") and the **architecture diagram**. That diagram shows EventBridge schedules → ingest Lambdas → DynamoDB → custom bus → compute Lambda → AppSync → Amplify Hosting, plus the Scheduler → Lambda → SNS alert path. List each AWS service with one line on *why* we use it. This page gets filmed for the video.
-- [ ] **`docs/architecture.md`** with the same diagram in Mermaid.
+- [x] **Done 19 Dec (PR #6); the alert path is left out of the diagram until alerts exist.** **"How it works / Built on AWS" page** (`features/about/`): a plain-English explanation of the hard part ("closest number" vs "estimate + band + grade + evidence") and the **architecture diagram**. That diagram shows EventBridge schedules → ingest Lambdas → DynamoDB → custom bus → compute Lambda → AppSync → Amplify Hosting, plus the Scheduler → Lambda → SNS alert path. List each AWS service with one line on *why* we use it. This page gets filmed for the video.
+- [x] **`docs/architecture.md`** with the same diagram in Mermaid (done 19 Dec, PR #6).
 - **Starter prompt:** *"Write two pure TypeScript functions with Vitest tests: buildWhatsAppText(window: PracticeWindow) and buildIcs(window: PracticeWindow), types attached. Times are in Asia/Kolkata. The .ics must be valid RFC 5545 (CRLF line endings, UID, DTSTAMP, DTSTART/DTEND in UTC with Z, escaped text). Then build a React + Tailwind v4 ShareButton that uses navigator.share when available, otherwise a wa.me link and a .ics download."*
 
 **Write (19–20 Dec)**
-- [ ] **`docs/WRITEUP.md`**: 600–800 words structured by the 5 judging criteria, in the team's voice. Claude will supply the numbers (backtest results, data sources). Every claim must match what the app actually does.
-- [ ] **README:** screenshots and a GIF of the stale flip (in `docs/img/`), plus the **Team section** (names and roles; GitHub usernames only if each person agrees).
+- [x] **Drafted 19 Dec (PR #6), ~830 words: Siva to edit into the team's voice and trim.** **`docs/WRITEUP.md`**: 600–800 words structured by the 5 judging criteria, in the team's voice. Claude will supply the numbers (backtest results, data sources). Every claim must match what the app actually does.
+- [~] **README:** screenshots and the Team section are in (PR #6). **Still missing:** a GIF of the stale flip, team roles, and the live Amplify URL. Original brief: screenshots and a GIF of the stale flip (in `docs/img/`), plus the **Team section** (names and roles; GitHub usernames only if each person agrees).
 - [ ] **Proofread** all in-app text, and check the attributions: OpenAQ and Open-Meteo (CC BY 4.0), CPCB/DPCC/IMD.
 
 ---

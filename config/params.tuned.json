@@ -1,5 +1,5 @@
 {
-  "_comment": "Written by scripts/tune-params.ts: leave-one-out on demo/episode.json (reference stations only). In-sample on one week; re-tuned daily on live data by the backtest Lambda.",
+  "_comment": "Written by scripts/tune-params.ts: leave-one-out on demo/episode.json (reference stations only). In-sample on one week (scores flatter the estimator a little).",
   "tunedAt": "2026-12-18T12:28:07.826Z",
   "episode": "Delhi smog episode, 13–19 November 2026",
   "asOfs": 28,

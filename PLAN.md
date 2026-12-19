@@ -31,16 +31,16 @@ Legend: `[x]` done and seen working · `[~]` in progress · `[ ]` not started
 - [x] 2. Uncertainty-aware estimator per ground (§4 spec) with unit tests
 - [x] 3. Window finder: top 3 windows in next 48 h ranked by P(safe) × daylight × comfort (logic done; UI in Phase 3)
 - [x] 4. Dashboard: hero card, per-ground timeline with band, ground cards with grade, freshness chip on every station (verified in browser, phone size)
-- [~] 5. Ground detail: evidence breakdown on each ground card + monitor list done; full detail screen is Chris's
+- [x] 5. Ground detail screen (`#/ground/<id>`): full evidence breakdown, SVG monitor map (distance rings, freshness colours, weight-sized dots), 48 h forecast, nearby monitors with freshness chips and the stale simulator (verified in browser at phone size)
 - [x] 6. Demo mode (recorded real Delhi smog episode, replay clock, scrubber, "Demo" pill) + "make this station stale" simulator (flip verified in browser)
 - [x] 7. First-run onboarding (3 steps), plain-language labels, tooltip on every grade (Krishna's components, wired)
 - [ ] 8. Deployed on Amplify Hosting, demo mode by default, `?live=1` for live data
 
 ## Tier 2: standout (only after Tier 1 is deployed and committed)
 - [ ] 9. Smog alerts: EventBridge Scheduler one-time schedule 45 min before window → Lambda → SNS email; "window closed" on cancel
-- [ ] 10. Inversion strip (BLH / 2 m vs 850 hPa) with one-line explainer
-- [ ] 11. Squad share: WhatsApp text + `.ics`
-- [ ] 12. "How accurate are we?" leave-one-out backtest page (daily Lambda), tunes estimator params
+- [x] 10. Inversion strip ("Mixing height" under every forecast chart, from boundary-layer height) with the one-line explainer (Krishna)
+- [x] 11. Squad share: WhatsApp message, `.ics` with a 45-min reminder, copy button; demo shares are labelled as demo (6 tests; verified in browser)
+- [~] 12. "How accurate are we?" page (`#/accuracy`): leave-one-out results in plain words, coverage bars vs 80% target, error table, honest limits, and an in-browser re-run that reproduces the stored numbers (verified). Not built: a daily backtest Lambda on live data (params are tuned offline by `npm run tune`).
 
 ## Tier 3: only if everything above is solid
 - [ ] 13. Cricket session planner (drill intensity, inhaled-dose estimate, sensitive-player mode)
@@ -55,10 +55,10 @@ Legend: `[x]` done and seen working · `[~]` in progress · `[ ]` not started
 - [ ] Deploy (`ampx sandbox` or Amplify Hosting) and check real items land in DynamoDB
 
 ## Phase 6: submission kit
-- [ ] `README.md` (problem, persona, live link, screenshots, hard-part diagram, architecture, AWS services and why, run locally, Free Tier cost, limitations, team)
-- [ ] `docs/architecture.md` with Mermaid diagram (+ in-app "Built on AWS" page)
-- [ ] `docs/WRITEUP.md` (600–800 words, by judging criteria)
-- [ ] `docs/demo-video-script.md` (≤ 2:50) + shot checklist
+- [~] `README.md`: problem, persona, screenshots, hard-part diagram, architecture, AWS services and why, run locally, cost, limitations, team. **Missing: the live Amplify URL.**
+- [x] `docs/architecture.md` with Mermaid diagram + in-app "How it works / Built on AWS" page (`#/about`, verified at 390 px and 1080p)
+- [x] `docs/WRITEUP.md` (by judging criteria; ~830 words of body, trim if the portal has a limit)
+- [x] `docs/demo-video-script.md` (≤ 2:50, real on-screen numbers) + shot checklist
 - [ ] Final pass: build, lint, typecheck, tests, mobile Lighthouse, first-time-user click-through
 
 ## Decisions log

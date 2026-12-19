@@ -48,3 +48,8 @@ export function onColor(hex: string): string {
   const lum = 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
   return lum > 0.25 ? '#070e22' : '#ffffff';
 }
+
+/** Freshness of a station report: CPCB data normally arrives ~2 h late, so "fresh" is ≤ 2.5 h. */
+export type Freshness = 'fresh' | 'ageing' | 'stale';
+export const freshness = (ageHours: number | null | undefined): Freshness =>
+  ageHours === null || ageHours === undefined ? 'stale' : ageHours <= 2.5 ? 'fresh' : ageHours <= 6 ? 'ageing' : 'stale';
