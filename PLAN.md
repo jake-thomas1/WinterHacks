@@ -55,10 +55,10 @@ Legend: `[x]` done and seen working · `[~]` in progress · `[ ]` not started
 - [ ] Deploy (`ampx sandbox` or Amplify Hosting) and check real items land in DynamoDB
 
 ## Phase 6: submission kit
-- [ ] `README.md` (problem, persona, live link, screenshots, hard-part diagram, architecture, AWS services and why, run locally, Free Tier cost, limitations, team)
+- [~] `README.md`: problem, persona, screenshots, hard-part diagram, architecture, AWS services and why, run locally, cost, limitations, team. **Missing: the live Amplify URL.**
 - [x] `docs/architecture.md` with Mermaid diagram + in-app "How it works / Built on AWS" page (`#/about`, verified at 390 px and 1080p)
-- [ ] `docs/WRITEUP.md` (600–800 words, by judging criteria)
-- [ ] `docs/demo-video-script.md` (≤ 2:50) + shot checklist
+- [x] `docs/WRITEUP.md` (by judging criteria; ~830 words of body, trim if the portal has a limit)
+- [x] `docs/demo-video-script.md` (≤ 2:50, real on-screen numbers) + shot checklist
 - [ ] Final pass: build, lint, typecheck, tests, mobile Lighthouse, first-time-user click-through
 
 ## Decisions log
