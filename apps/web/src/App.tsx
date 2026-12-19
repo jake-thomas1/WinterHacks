@@ -15,6 +15,7 @@ import { useDashboard } from './data/useDashboard';
 import DashboardScreen from './features/dashboard/DashboardScreen';
 import GroundScreen from './features/ground/GroundScreen';
 import AboutScreen from './features/about/AboutScreen';
+import AccuracyScreen from './features/accuracy/AccuracyScreen';
 import ShareButtons from './features/share/ShareButtons';
 import OnboardingOverlay from './features/onboarding/OnboardingOverlay';
 import VideoMode from './features/video/VideoMode';
@@ -25,6 +26,7 @@ const videoMode = isVideoMode();
 /** Screens that exist. Teammates add theirs here as they land (Ground details, How it works, Accuracy). */
 const NAV: NavItem[] = [
   { route: { name: 'dashboard' }, label: 'Today' },
+  { route: { name: 'accuracy' }, label: 'Accuracy' },
   { route: { name: 'about' }, label: 'How it works' },
 ];
 
@@ -102,6 +104,7 @@ export default function App() {
         )}
 
         {route.name === 'about' && !videoMode && <AboutScreen />}
+        {route.name === 'accuracy' && !videoMode && <AccuracyScreen />}
 
         {dataScreen && data.status === 'ready' && data.dashboard && (route.name !== 'ground' || videoMode) && (
           <DashboardScreen

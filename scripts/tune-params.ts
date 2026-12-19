@@ -69,7 +69,7 @@ writeFileSync(
   resolve(root, 'config/params.tuned.json'),
   JSON.stringify(
     {
-      _comment: 'Written by scripts/tune-params.ts: leave-one-out on demo/episode.json (reference stations only). In-sample on one week; re-tuned daily on live data by the backtest Lambda.',
+      _comment: 'Written by scripts/tune-params.ts: leave-one-out on demo/episode.json (reference stations only). In-sample on one week (scores flatter the estimator a little).',
       tunedAt: new Date().toISOString(),
       episode: ep.meta.title,
       asOfs: asOfs.length,
