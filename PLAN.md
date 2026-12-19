@@ -31,7 +31,7 @@ Legend: `[x]` done and seen working · `[~]` in progress · `[ ]` not started
 - [x] 2. Uncertainty-aware estimator per ground (§4 spec) with unit tests
 - [x] 3. Window finder: top 3 windows in next 48 h ranked by P(safe) × daylight × comfort (logic done; UI in Phase 3)
 - [x] 4. Dashboard: hero card, per-ground timeline with band, ground cards with grade, freshness chip on every station (verified in browser, phone size)
-- [~] 5. Ground detail: evidence breakdown on each ground card + monitor list done; full detail screen is Chris's
+- [x] 5. Ground detail screen (`#/ground/<id>`): full evidence breakdown, SVG monitor map (distance rings, freshness colours, weight-sized dots), 48 h forecast, nearby monitors with freshness chips and the stale simulator (verified in browser at phone size)
 - [x] 6. Demo mode (recorded real Delhi smog episode, replay clock, scrubber, "Demo" pill) + "make this station stale" simulator (flip verified in browser)
 - [x] 7. First-run onboarding (3 steps), plain-language labels, tooltip on every grade (Krishna's components, wired)
 - [ ] 8. Deployed on Amplify Hosting, demo mode by default, `?live=1` for live data

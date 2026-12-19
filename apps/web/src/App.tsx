@@ -8,11 +8,12 @@ import AppShell, { type NavItem } from './app/AppShell';
 import Footer from './app/Footer';
 import LiveStatus from './app/LiveStatus';
 import ReplayBar from './app/ReplayBar';
-import { useRoute } from './app/router';
+import { href, useRoute } from './app/router';
 import { VIDEO_STEPS } from './app/videoScript';
 import { campus } from './data/demoSource';
 import { useDashboard } from './data/useDashboard';
 import DashboardScreen from './features/dashboard/DashboardScreen';
+import GroundScreen from './features/ground/GroundScreen';
 import OnboardingOverlay from './features/onboarding/OnboardingOverlay';
 import VideoMode from './features/video/VideoMode';
 import { isVideoMode } from './features/video/videoMode';
@@ -83,13 +84,24 @@ export default function App() {
           </div>
         )}
 
-        {data.status === 'ready' && data.dashboard && (
+        {data.status === 'ready' && data.dashboard && route.name === 'ground' && !videoMode && (
+          <GroundScreen
+            dashboard={data.dashboard}
+            groundId={route.id}
+            aqiStandard={data.aqiStandard}
+            onMakeStale={(id) => data.makeStale(id)}
+            onClearStale={(id) => data.clearStale(id)}
+          />
+        )}
+
+        {data.status === 'ready' && data.dashboard && (route.name !== 'ground' || videoMode) && (
           <DashboardScreen
             dashboard={data.dashboard}
             focusGround={focus}
             onFocusGround={setFocusGround}
             onMakeStale={(id) => data.makeStale(id)}
             onClearStale={(id) => data.clearStale(id)}
+            groundDetailHref={(id) => href({ name: 'ground', id })}
           />
         )}
       </AppShell>
