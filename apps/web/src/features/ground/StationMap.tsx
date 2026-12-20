@@ -9,12 +9,13 @@ import { freshness, km, type Freshness } from '../../app/format';
 const R_KM = 12;
 const SIZE = 320;
 const C = SIZE / 2;
-const SCALE = (C - 16) / R_KM;
+// A square-root scale gives the nearest kilometre room while retaining the true bearing.
+const radius = (distance: number) => (C - 16) * Math.sqrt(distance / R_KM);
 
 const TONE: Record<Freshness, string> = {
-  fresh: '#6ee7b7',
-  ageing: '#fbbf24',
-  stale: '#fdba74',
+  fresh: 'var(--map-fresh,#6ee7b7)',
+  ageing: 'var(--map-ageing,#fbbf24)',
+  stale: 'var(--map-stale,#fdba74)',
 };
 
 export function StationMap({ view, stations }: { view: GroundView; stations: StationStatus[] }) {
@@ -25,39 +26,78 @@ export function StationMap({ view, stations }: { view: GroundView; stations: Sta
     .filter((p) => p.d <= R_KM)
     .map(({ s, d }) => {
       const b = (bearingDeg(g.lat, g.lon, s.lat, s.lon) * Math.PI) / 180;
-      return { s, d, x: C + Math.sin(b) * d * SCALE, y: C - Math.cos(b) * d * SCALE, w: weight.get(s.id) ?? 0 };
+      return {
+        s,
+        d,
+        x: C + Math.sin(b) * radius(d),
+        y: C - Math.cos(b) * radius(d),
+        w: weight.get(s.id) ?? 0,
+      };
     })
-    .sort((a, b) => a.w - b.w);
+    .sort((a, b) => a.s.id.localeCompare(b.s.id));
+
+  // Reserve space for the ground and the ring labels. A leader points back
+  // to the measured location when stations are almost co-located.
+  const occupied = [{ x: C, y: C, r: 9 }, { x: C, y: 10, r: 6 }, ...[2, 5, 10].map((d) => ({ x: C + 16, y: C - radius(d) - 8, r: 14 }))];
+  const markers = pts.map((point) => {
+    const { x, y, w } = point;
+    const r = 3.3 + w * 12;
+    let cx = x,
+      cy = y;
+    for (let attempt = 0; attempt < 120; attempt++) {
+      if (cx > r && cx < SIZE - r && cy > r && cy < SIZE - r && occupied.every((p) => Math.hypot(cx - p.x, cy - p.y) > r + p.r + 3)) break;
+      const offset = 12 + Math.floor(attempt / 12) * 5;
+      const angle = (attempt * Math.PI) / 6;
+      cx = x + Math.cos(angle) * offset;
+      cy = y + Math.sin(angle) * offset;
+    }
+    occupied.push({ x: cx, y: cy, r });
+    return { ...point, cx, cy, r };
+  });
 
   return (
-    <figure className="m-0">
+    <figure className="monitor-map m-0">
       <svg
         viewBox={`0 0 ${SIZE} ${SIZE}`}
         role="img"
         aria-label={`Map of ${pts.length} monitors within ${R_KM} km of ${g.name}. Bigger dots carry more weight in the estimate.`}
         className="mx-auto w-full max-w-sm"
       >
-        <rect width={SIZE} height={SIZE} rx={24} fill="#0b1633" />
+        <rect width={SIZE} height={SIZE} rx={24} fill="var(--color-navy-900)" />
         {[2, 5, 10].map((r) => (
           <g key={r}>
-            <circle cx={C} cy={C} r={r * SCALE} fill="none" stroke="#ffffff" strokeOpacity={0.12} strokeDasharray="3 4" />
-            <text x={C + 4} y={C - r * SCALE - 4} fill="#94a3b8" fontSize={10}>
+            <circle cx={C} cy={C} r={radius(r)} fill="none" stroke="var(--color-frost)" strokeOpacity={0.12} strokeDasharray="3 4" />
+            <text
+              x={C + 4}
+              y={C - radius(r) - 4}
+              stroke="var(--color-navy-900)"
+              strokeWidth={3}
+              paintOrder="stroke"
+              fill="var(--color-haze-400)"
+              fontSize={10}
+            >
               {r} km
             </text>
           </g>
         ))}
-        <text x={C} y={14} textAnchor="middle" fill="#94a3b8" fontSize={10}>
+        <text x={C} y={14} textAnchor="middle" fill="var(--color-haze-400)" fontSize={10}>
           N
         </text>
-        {pts.map(({ s, x, y, w }) => (
+        {markers.map(
+          ({ s, x, y, cx, cy }) =>
+            (cx !== x || cy !== y) && <line key={s.id} x1={x} y1={y} x2={cx} y2={cy} stroke="var(--color-haze-400)" strokeWidth={1.2} />,
+        )}
+        {markers.map(({ s, cx, cy, w, r }) => (
           <g key={s.id}>
             <circle
-              cx={x}
-              cy={y}
-              r={4 + w * 16}
-              fill={s.simulatedStale ? '#c084fc' : TONE[freshness(s.ageHours)]}
+              cx={cx}
+              cy={cy}
+              r={r}
+              fill={
+                s.simulatedStale ? 'var(--map-quiet,#c084fc)' : s.ageHours == null ? 'var(--color-haze-400)' : TONE[freshness(s.ageHours)]
+              }
               fillOpacity={w > 0 ? 0.9 : 0.35}
-              stroke={s.grade === 'lowcost' ? '#e2e8f0' : 'none'}
+              stroke={s.grade === 'lowcost' ? 'var(--color-frost)' : 'none'}
               strokeDasharray="2 2"
             >
               <title>
@@ -67,11 +107,9 @@ export function StationMap({ view, stations }: { view: GroundView; stations: Sta
             </circle>
           </g>
         ))}
-        <rect x={C - 7} y={C - 7} width={14} height={14} rx={3} fill="#f8fafc" />
-        <text x={C} y={C + 22} textAnchor="middle" fill="#f8fafc" fontSize={11} fontWeight={600}>
-          {g.name}
-        </text>
+        <path d="M160 153 L167 160 L160 167 L153 160Z" stroke="var(--paper)" strokeWidth={2} fill="var(--color-frost)" />
       </svg>
+      <div className="map-key">◆ {g.name} · Centre</div>
       <figcaption className="mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-haze-300">
         <span>
           <Dot c={TONE.fresh} /> reported ≤ 2.5 h ago
@@ -83,9 +121,17 @@ export function StationMap({ view, stations }: { view: GroundView; stations: Sta
           <Dot c={TONE.stale} /> older
         </span>
         <span>
-          <Dot c="#c084fc" /> simulated quiet
+          <Dot c="var(--map-quiet,#c084fc)" /> simulated quiet
         </span>
-        <span>Bigger dot = more weight</span>
+        {pts.some(({ s }) => s.ageHours == null) && (
+          <span>
+            <Dot c="var(--color-haze-400)" /> No recent report
+          </span>
+        )}
+        <span>
+          Larger circles carry more weight. Distance rings use a square-root scale.
+          {markers.some((p) => p.cx !== p.x || p.cy !== p.y) && ' Lines connect offset markers to their locations.'}
+        </span>
       </figcaption>
     </figure>
   );

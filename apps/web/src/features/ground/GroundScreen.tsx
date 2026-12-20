@@ -4,10 +4,10 @@
  * 48-hour forecast, and a table of every nearby monitor with its freshness and
  * the stale simulator.
  */
-import { bearingDeg, pm25ToAqi, type AqiStandard, type Dashboard } from '@caw/estimator';
+import { DEFAULT_PARAMS, bearingDeg, pm25ToAqi, type AqiStandard, type Dashboard } from '@caw/estimator';
 import { lazy, Suspense } from 'react';
-import Explainer from '../../components/Explainer';
-import { km, onColor, pct, pm, windowLabel } from '../../app/format';
+import type { CSSProperties } from 'react';
+import { km, pct, pm, windowLabel } from '../../app/format';
 import { href } from '../../app/router';
 import AqiPill from '../dashboard/AqiPill';
 import FreshnessChip from '../dashboard/FreshnessChip';
@@ -15,6 +15,7 @@ import GradeBadge from '../dashboard/GradeBadge';
 import StationMap from './StationMap';
 
 const TimelineChart = lazy(() => import('../dashboard/TimelineChart'));
+const { gradeA, gradeB, gradeC } = DEFAULT_PARAMS;
 
 const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 const compass = (deg: number) => COMPASS[Math.round(deg / 45) % 8];
@@ -49,7 +50,7 @@ export function GroundScreen({ dashboard: d, groundId, aqiStandard, onMakeStale,
   const hasData = Number.isFinite(now.median);
 
   return (
-    <>
+    <div className="ground-layout">
       <a href={href({ name: 'dashboard' })} className="inline-flex min-h-11 items-center text-sm text-sky-200 underline">
         ← Back to today's plan
       </a>
@@ -61,7 +62,7 @@ export function GroundScreen({ dashboard: d, groundId, aqiStandard, onMakeStale,
           </h2>
           <GradeBadge grade={now.grade} reason={now.gradeReason} size="lg" />
         </div>
-        <p className="mt-1 text-sm text-haze-300">{now.gradeReason}</p>
+        <p className="mt-1 text-sm text-haze-300">{now.gradeReason.replace(/^[A-D]: (.)/, (_, first: string) => first.toUpperCase())}</p>
         {hasData ? (
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <div>
@@ -72,7 +73,7 @@ export function GroundScreen({ dashboard: d, groundId, aqiStandard, onMakeStale,
                 <AqiPill aqi={aqi} standard={aqiStandard} />
               </p>
               <p className="mt-1 flex items-center gap-1 text-sm text-haze-300">
-                Likely between {pm(now.lo80)} and {pm(now.hi80)} µg/m³ <Explainer topic="band-80" />
+                80% range · {pm(now.lo80)}–{pm(now.hi80)} µg/m³
               </p>
               <p className="mt-1 text-sm text-haze-300">
                 {pct(now.pSafe)} chance it's under {d.threshold} µg/m³ right now.
@@ -82,7 +83,8 @@ export function GroundScreen({ dashboard: d, groundId, aqiStandard, onMakeStale,
               <p className="text-xs font-semibold uppercase tracking-wide text-haze-400">Best window here</p>
               {best ? (
                 <p className="mt-1">
-                  <span className="font-semibold">{windowLabel(best.start, best.end, d.asOf)}</span>, {pct(best.pSafe)} chance safe.{' '}
+                  <span className="font-semibold">{windowLabel(best.start, best.end, d.asOf)}</span>
+                  <br />
                   <span className="text-haze-300">{best.why}</span>
                 </p>
               ) : (
@@ -100,29 +102,49 @@ export function GroundScreen({ dashboard: d, groundId, aqiStandard, onMakeStale,
           What this estimate is based on
         </h2>
         <p className="mt-1 text-sm text-haze-300">
-          Each source counts in proportion to how much we trust it: closer, fresher, upwind reference monitors count most. Old readings
-          are shifted forward using the forecast model's trend instead of being thrown away.
+          Each source counts in proportion to how much we trust it: closer, fresher, upwind reference monitors count most. Old readings are
+          shifted forward using the forecast model's trend instead of being thrown away.
         </p>
-        <ul className="mt-4 space-y-3">
+        <ul className="sources">
           {now.evidence.map((e) => (
-            <li key={e.stationId ?? e.kind} className="text-sm">
-              <div className="flex items-center gap-2">
-                <span className="w-11 shrink-0 text-right font-semibold tabular-nums">{pct(e.weight)}</span>
-                <span className="h-2.5 flex-1 overflow-hidden rounded-full bg-navy-700" aria-hidden="true">
-                  <span
-                    className={`block h-full rounded-full ${e.kind === 'model' ? 'bg-haze-400' : 'bg-sky-300'}`}
-                    style={{ width: `${Math.max(2, e.weight * 100)}%` }}
-                  />
-                </span>
-                <span className="w-20 shrink-0 text-right tabular-nums text-haze-300">{pm(e.pm25)} µg/m³</span>
+            <li key={e.stationId ?? e.kind}>
+              <div className="source-title">
+                <strong>{e.label}</strong>
+                <span>{pm(e.pm25)} µg/m³</span>
               </div>
-              <p className="mt-0.5 pl-[3.25rem] text-haze-300">
-                {e.reason}
-                {e.timeShifted && <span className="ml-1 rounded bg-navy-700 px-1.5 py-0.5 text-xs">time-shifted</span>}
-              </p>
+              <div className="contribution">
+                <span>{pct(e.weight)}</span>
+                <div>
+                  <div style={{ width: pct(e.weight) }} data-kind={e.kind} />
+                </div>
+              </div>
+              <p>{e.reason.startsWith(e.label + ', ') ? e.reason.slice(e.label.length + 2) : e.reason}</p>
             </li>
           ))}
         </ul>
+        <details className="mt-5 border-t border-white/10 text-sm leading-relaxed text-haze-300">
+          <summary className="cursor-pointer py-3 font-semibold text-frost">How confidence and the range work</summary>
+          <p>
+            The 80% range is designed to contain the actual PM2.5 reading about 8 times in 10. The confidence grade describes the evidence
+            behind the estimate.
+          </p>
+          <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-2">
+            <dt className="font-semibold">A</dt>
+            <dd>
+              One monitor provides at least {pct(gradeA.minWeight)} of the estimate, is within {gradeA.maxKm} km and reported within{' '}
+              {gradeA.maxAgeHours} hours.
+            </dd>
+            <dt className="font-semibold">B</dt>
+            <dd>
+              Monitors provide at least {pct(gradeB.minStationShare)}. The leading monitor is within {gradeB.maxKm} km and reported within{' '}
+              {gradeB.maxAgeHours} hours.
+            </dd>
+            <dt className="font-semibold">C</dt>
+            <dd>Monitor contributions reach {pct(gradeC.minStationShare)} or more, but the evidence falls short of A or B.</dd>
+            <dt className="font-semibold">D</dt>
+            <dd>Monitor contributions are below {pct(gradeC.minStationShare)}, or no recent observations are available.</dd>
+          </dl>
+        </details>
       </section>
 
       <section aria-labelledby="map-title" className="rounded-3xl bg-navy-800 p-5 ring-1 ring-white/10 sm:p-6">
@@ -152,10 +174,10 @@ export function GroundScreen({ dashboard: d, groundId, aqiStandard, onMakeStale,
           Nearby monitors
         </h2>
         <p className="mt-1 text-sm text-haze-300">
-          Try "Make quiet" on the monitor with the most weight: it simulates that monitor going offline, and you can watch the
-          confidence and the recommendation change.
+          Try "Make quiet" on the monitor with the most weight: it simulates that monitor going offline, and you can watch the confidence
+          and the recommendation change.
         </p>
-        <ul className="mt-3 divide-y divide-white/10">
+        <ul className="nearby">
           {nearby.map((s) => {
             const a = s.pm25 !== null ? pm25ToAqi(s.pm25, aqiStandard) : null;
             const ev = weight.get(s.id);
@@ -170,11 +192,8 @@ export function GroundScreen({ dashboard: d, groundId, aqiStandard, onMakeStale,
                   </p>
                   <div className="mt-1.5 flex flex-wrap items-center gap-2">
                     {s.pm25 !== null && a && (
-                      <span
-                        className="whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums"
-                        style={{ background: a.band.color, color: onColor(a.band.color) }}
-                      >
-                        {pm(s.pm25)} µg/m³ · {a.band.name}
+                      <span className="air-level" style={{ '--severity': a.band.color } as CSSProperties}>
+                        <strong>{pm(s.pm25)} µg/m³</strong> · <span className="severity">{a.band.name}</span>
                       </span>
                     )}
                     <FreshnessChip ageHours={s.ageHours} simulatedStale={s.simulatedStale} />
@@ -204,9 +223,11 @@ export function GroundScreen({ dashboard: d, groundId, aqiStandard, onMakeStale,
             );
           })}
         </ul>
-        {nearby.length === 0 && <p className="mt-3 text-sm text-haze-300">No monitors within 15 km. Estimates here rely on the forecast model.</p>}
+        {nearby.length === 0 && (
+          <p className="mt-3 text-sm text-haze-300">No monitors within 15 km. Estimates here rely on the forecast model.</p>
+        )}
       </section>
-    </>
+    </div>
   );
 }
 
