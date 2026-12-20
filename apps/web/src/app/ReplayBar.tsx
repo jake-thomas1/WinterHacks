@@ -1,3 +1,4 @@
+import { History, RotateCcw } from 'lucide-react';
 /**
  * Demo replay clock. Makes it obvious the app is replaying recorded data,
  * and lets anyone scrub through the real smog episode.
@@ -27,21 +28,21 @@ export function ReplayBar({
   const atDefault = asOf.getTime() === Date.parse(demo.meta.defaultAsOf);
 
   return (
-    <section aria-label="Demo replay clock" className="rounded-2xl border border-haze-400/25 bg-navy-900/80 px-4 py-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <section aria-label="Demo replay clock" className="replay">
+      <div className="replay-time">
         <p className="text-sm">
-          <span className="font-semibold">Replaying recorded data:</span>{' '}
-          <span className="tabular-nums">{dateTime(asOf)}</span>
+          <History size={17} /> <b>Demo replay</b> <span className="tabular-nums">{dateTime(asOf)}</span>
           <span className="text-haze-400"> IST</span>
         </p>
         {!compact && !atDefault && (
           <button type="button" onClick={onReset} className="min-h-11 rounded-lg px-3 text-sm text-sky-200 underline">
-            Back to demo start
+            <RotateCcw size={16} />
+            <span className="sr-only">Back to demo start</span>
           </button>
         )}
       </div>
       {!compact && (
-        <div className="mt-1 flex items-center gap-2">
+        <div className="scrubber">
           <button
             type="button"
             onClick={() => onChange(new Date(asOf.getTime() - 3 * 3_600_000))}
@@ -56,6 +57,9 @@ export function ReplayBar({
           <input
             id="replay"
             type="range"
+            style={{
+              backgroundImage: `linear-gradient(to right, var(--accent) ${(100 * value) / Math.max(1, steps)}%, var(--track) 0)`,
+            }}
             min={0}
             max={steps}
             step={1}

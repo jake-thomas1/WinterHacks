@@ -16,7 +16,7 @@ import DashboardScreen from './features/dashboard/DashboardScreen';
 import ShareButtons from './features/share/ShareButtons';
 import OnboardingOverlay from './features/onboarding/OnboardingOverlay';
 import VideoMode from './features/video/VideoMode';
-import { isVideoMode } from './features/video/videoMode';
+import { isVideoMode } from './features/video/videoModeQuery';
 
 const videoMode = isVideoMode();
 
@@ -79,6 +79,13 @@ export default function App() {
 
         {dataScreen && data.mode === 'demo' && data.demo && data.asOf && (
           <ReplayBar demo={data.demo} asOf={data.asOf} onChange={data.setAsOf} onReset={data.resetAsOf} compact={videoMode} />
+        )}
+
+        {dataScreen && Object.keys(data.staleHours).length > 0 && (
+          <div role="status" className="simulation">
+            Monitor outage simulation active
+            <button onClick={() => data.clearStale()}>Restore all</button>
+          </div>
         )}
 
         {dataScreen && data.status === 'loading' && (
