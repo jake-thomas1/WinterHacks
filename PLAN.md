@@ -27,17 +27,17 @@ Legend: `[x]` done and seen working · `[~]` in progress · `[ ]` not started
 - [x] 34 Vitest tests incl. regression tests on the real episode that pin the demo story
 
 ## Tier 1: MUST ship
-- [~] 1. Live ingest (EventBridge rules: stations every 15 min, model hourly) into DynamoDB. **Code done and tested offline (19 Dec)**: real OpenAQ + Open-Meteo through the exact Lambda code into an in-memory table (`npm run live-dry-run`), offline CDK synth of every stack, bundled Lambdas load, `?live=1` verified in the browser against a mocked AppSync with the real Amplify client. **Waiting on the AWS account to deploy.**
+- [x] 1. Live ingest (EventBridge rules: stations every 15 min, model hourly) into DynamoDB. **Running in `ap-south-1` (20 Dec)**: the deployed `?live=1` loads through Cognito guest access and AppSync, showing a forecast computed minutes earlier from real station readings. Before deploying it was tested offline: real OpenAQ + Open-Meteo through the exact Lambda code into an in-memory table (`npm run live-dry-run`), offline CDK synth of every stack, bundled Lambdas load, `?live=1` verified in the browser against a mocked AppSync with the real Amplify client.
 - [x] 2. Uncertainty-aware estimator per ground (§4 spec) with unit tests
 - [x] 3. Window finder: top 3 windows in next 48 h ranked by P(safe) × daylight × comfort (logic done; UI in Phase 3)
 - [x] 4. Dashboard: hero card, per-ground timeline with band, ground cards with grade, freshness chip on every station (verified in browser, phone size)
 - [x] 5. Ground detail screen (`#/ground/<id>`): full evidence breakdown, SVG monitor map (distance rings, freshness colours, weight-sized dots), 48 h forecast, nearby monitors with freshness chips and the stale simulator (verified in browser at phone size)
 - [x] 6. Demo mode (recorded real Delhi smog episode, replay clock, scrubber, "Demo" pill) + "make this station stale" simulator (flip verified in browser)
 - [x] 7. First-run onboarding (3 steps), plain-language labels, tooltip on every grade (Krishna's components, wired)
-- [ ] 8. Deployed on Amplify Hosting, demo mode by default, `?live=1` for live data
+- [x] 8. Deployed on Amplify Hosting (Mumbai): <https://main.d2xja52nvbwulp.amplifyapp.com>, demo mode by default, `?live=1` for live data (both checked in a browser on 20 Dec, no console errors)
 
 ## Tier 2: standout (only after Tier 1 is deployed and committed)
-- [ ] 9. Smog alerts: EventBridge Scheduler one-time schedule 45 min before window → Lambda → SNS email; "window closed" on cancel
+- [ ] 9. **Cut (20 Dec):** not enough time to deploy and test it safely before the deadline. Smog alerts: EventBridge Scheduler one-time schedule 45 min before window → Lambda → SNS email; "window closed" on cancel
 - [x] 10. Inversion strip ("Mixing height" under every forecast chart, from boundary-layer height) with the one-line explainer (Krishna)
 - [x] 11. Squad share: WhatsApp message, `.ics` with a 45-min reminder, copy button; demo shares are labelled as demo (6 tests; verified in browser)
 - [~] 12. "How accurate are we?" page (`#/accuracy`): leave-one-out results in plain words, coverage bars vs 80% target, error table, honest limits, and an in-browser re-run that reproduces the stored numbers (verified). Not built: a daily backtest Lambda on live data (params are tuned offline by `npm run tune`).
@@ -46,16 +46,16 @@ Legend: `[x]` done and seen working · `[~]` in progress · `[ ]` not started
 - [ ] 13. Cricket session planner (drill intensity, inhaled-dose estimate, sensitive-player mode)
 - [ ] 14. "Ask the pitch" Strands agent on Bedrock, calling the estimator as tools
 
-## Phase 2: backend (code done 19 Dec, deploy waiting on AWS account)
+## Phase 2: backend (code done 19 Dec, deployed 20 Dec)
 - [x] `amplify/functions/shared/pipeline.ts`: ingestStations, ingestModel, computeWindows, readLatest against a `Db` interface (DynamoDB in Lambda, in-memory offline)
 - [x] Lambdas (Node 24): `ingest-stations` (15 min), `ingest-model` (hourly), `compute-windows` (on `airdata.ingested`, emits `windows.updated`), `get-dashboard` (AppSync resolver)
 - [x] CDK in `backend.ts`: table, custom bus, 3 EventBridge rules, least-privilege grants; OPENAQ_API_KEY as Amplify `secret()`
 - [x] AppSync `getDashboard` (guest access via Cognito identity pool); web `?live=1` fetches it, falls back to the demo with the reason
 - [x] 7 backend tests (stored by reported time, dedupe, partial failure, feed outage → grade D, browser recompute = Lambda result, retries, weather fallback)
-- [ ] Deploy (`ampx sandbox` or Amplify Hosting) and check real items land in DynamoDB
+- [x] Deployed via Amplify Hosting (Chris, 20 Dec; the account caps Lambda memory at 512 MiB, so the CDK bucket-deployment Lambda is capped too). Real station and forecast data reach the browser through DynamoDB and AppSync
 
 ## Phase 6: submission kit
-- [~] `README.md`: problem, persona, screenshots, hard-part diagram, architecture, AWS services and why, run locally, cost, limitations, team. **Missing: the live Amplify URL.**
+- [~] `README.md`: problem, persona, screenshots, hard-part diagram, architecture, AWS services and why, run locally, cost, limitations, team. Live URL added 20 Dec.
 - [x] `docs/architecture.md` with Mermaid diagram + in-app "How it works / Built on AWS" page (`#/about`, verified at 390 px and 1080p)
 - [x] `docs/WRITEUP.md` (by judging criteria; ~830 words of body, trim if the portal has a limit)
 - [x] `docs/demo-video-script.md` (≤ 2:50, real on-screen numbers) + shot checklist

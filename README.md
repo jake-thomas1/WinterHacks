@@ -5,8 +5,8 @@
 
 Built for **AWS Winter Hacks 2026** (WeMakeDevs × AWS Builder Center), theme *winter*.
 
-**Live app:** _add the Amplify Hosting URL here_ · opens on a recorded real Delhi smog episode;
-add `?live=1` for live data · [Writeup](docs/WRITEUP.md) · [Architecture](docs/architecture.md) ·
+**Live app: <https://main.d2xja52nvbwulp.amplifyapp.com>** · opens on a recorded real Delhi smog episode;
+[`?live=1`](https://main.d2xja52nvbwulp.amplifyapp.com/?live=1) for live data · [Writeup](docs/WRITEUP.md) · [Architecture](docs/architecture.md) ·
 [Video script](docs/demo-video-script.md)
 
 | Best window | A monitor goes quiet | Evidence behind a ground | Where the monitors are |
