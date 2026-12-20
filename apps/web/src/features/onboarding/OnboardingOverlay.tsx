@@ -13,15 +13,15 @@ const STORAGE_KEY = 'caw:onboarding:v1:complete';
 const STEPS = [
   {
     title: 'Find a good time and ground',
-    description: 'This is the best time and ground to practise.',
+    description: 'Start with the suggested session. Tap the ground name to jump to its 48-hour forecast.',
   },
   {
     title: 'Read the shaded band',
-    description: 'The shaded band shows how sure we are; wider means less sure.',
+    description: 'The blue band shows the likely range of PM2.5 levels. A wider band means more uncertainty.',
   },
   {
     title: 'Check distance and freshness',
-    description: 'Every reading shows how far away and how old it is.',
+    description: 'Open Ground details to see when nearby monitors last reported and how much each one contributes.',
   },
 ] as const;
 
@@ -107,7 +107,7 @@ export function OnboardingOverlay({ disabled = false, forceOpen = false, onClose
   const isLastStep = step === STEPS.length - 1;
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-navy-950/80 p-4 backdrop-blur-sm">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-navy-950/65 p-4 backdrop-blur-sm">
       <div
         ref={dialogRef}
         role="dialog"
@@ -115,7 +115,7 @@ export function OnboardingOverlay({ disabled = false, forceOpen = false, onClose
         aria-labelledby="caw-onboarding-title"
         aria-describedby="caw-onboarding-description"
         onKeyDown={onDialogKeyDown}
-        className="w-full max-w-sm rounded-3xl border border-white/15 bg-navy-800 p-6 text-frost shadow-2xl sm:p-7"
+        className="guide w-full max-w-sm rounded-3xl border border-white/15 bg-navy-800 p-6 text-frost shadow-2xl sm:p-7"
       >
         <p className="text-sm font-medium text-haze-300">A quick guide · {step + 1} of {STEPS.length}</p>
         <h2 id="caw-onboarding-title" className="mt-3 text-2xl font-semibold tracking-tight">

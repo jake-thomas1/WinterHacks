@@ -1,5 +1,4 @@
-import { onColor } from '../../app/format';
-
+import type { CSSProperties } from 'react';
 export interface AqiInfo {
   value: number;
   category: string;
@@ -11,10 +10,7 @@ export interface AqiInfo {
 export function AqiPill({ aqi, standard }: { aqi: AqiInfo | null; standard: 'NAQI' | 'US_EPA' }) {
   if (!aqi) return <span className="text-xs text-haze-400">AQI unavailable</span>;
   return (
-    <span
-      className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold"
-      style={{ background: aqi.color, color: onColor(aqi.color) }}
-    >
+    <span className="air-level" style={{ '--severity': aqi.color } as CSSProperties}>
       {aqi.category} · {standard === 'NAQI' ? 'AQI' : 'US AQI'} {aqi.beyondIndex ? `${aqi.value}+` : aqi.value}
     </span>
   );

@@ -5,8 +5,8 @@
  */
 import type { AqiStandard, Dashboard } from '@caw/estimator';
 import { pm25ToAqi } from '@caw/estimator';
-import { useMemo } from 'react';
-import { km, onColor, pm } from '../../app/format';
+import { useMemo, type CSSProperties } from 'react';
+import { km, pm } from '../../app/format';
 import { campus } from '../../data/demoSource';
 import FreshnessChip from './FreshnessChip';
 
@@ -22,7 +22,11 @@ export function StationList({ dashboard: d, aqiStandard }: { dashboard: Dashboar
       .filter((s) => ids.has(s.id))
       .map((s) => {
         const [gid, dist] = Object.entries(s.distances).sort((a, b) => a[1] - b[1])[0]!;
-        return { s, nearestGround: d.grounds.find((g) => g.ground.id === gid)!.ground.name, dist };
+        return {
+          s,
+          nearestGround: d.grounds.find((g) => g.ground.id === gid)!.ground.name,
+          dist,
+        };
       })
       .sort((a, b) => a.dist - b.dist);
   }, [d]);
@@ -33,7 +37,8 @@ export function StationList({ dashboard: d, aqiStandard }: { dashboard: Dashboar
         Monitors behind these estimates
       </h2>
       <p className="mt-1 text-sm text-haze-300">
-        {d.status.stationsReporting} of {d.status.stationsNearby} monitors within {campus.searchRadiusKm} km have reported in the last 12 hours.
+        {d.status.stationsReporting} of {d.status.stationsNearby} monitors within {campus.searchRadiusKm} km have reported in the last 12
+        hours.
       </p>
       <ul className="mt-4 divide-y divide-white/10">
         {rows.map(({ s, nearestGround, dist }) => {
@@ -48,11 +53,10 @@ export function StationList({ dashboard: d, aqiStandard }: { dashboard: Dashboar
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 {s.pm25 !== null && aqi ? (
-                  <span
-                    className="rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums"
-                    style={{ background: aqi.band.color, color: onColor(aqi.band.color) }}
-                  >
-                    {pm(s.pm25)} µg/m³ · {aqi.band.name}
+                  <span className="air-level" style={{ '--severity': aqi.band.color } as CSSProperties}>
+                    <span>
+                      <span className="reading">{pm(s.pm25)} µg/m³</span> · <span className="severity">{aqi.band.name}</span>
+                    </span>
                   </span>
                 ) : null}
                 <FreshnessChip ageHours={s.ageHours} simulatedStale={s.simulatedStale} />

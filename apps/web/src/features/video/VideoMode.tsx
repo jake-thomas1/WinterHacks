@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 
 export interface VideoModeProps {
-  /** Supplied by the shell using isVideoMode() from videoMode.ts. */
+  /** Supplied by the shell using isVideoMode() from videoModeQuery.ts. */
   enabled: boolean;
   /** Advances one state and reports whether a state changed. */
   onStep: () => boolean;
