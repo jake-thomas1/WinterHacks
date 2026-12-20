@@ -87,7 +87,7 @@ export function HeroCard({ dashboard: d, onSelectGround, actions }: HeroCardProp
             <button
               type="button"
               onClick={() => onSelectGround(fallback.groundId)}
-              className="font-semibold text-frost underline decoration-haze-500 underline-offset-4"
+              className="inline p-0 align-baseline font-semibold text-frost underline decoration-haze-500 underline-offset-4"
             >
               {fallback.groundName}
             </button>

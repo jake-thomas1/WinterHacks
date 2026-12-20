@@ -6,11 +6,12 @@
 
 ---
 
-## Where we are (20 Dec, early morning)
+## Where we are (20 Dec, evening)
 
-- **On `main`:** app shell, dashboard, demo mode, onboarding/explainers/strip/video mode, and the AWS backend code.
-- **In PR #6 (waiting for the Lead to merge):** ground details, squad share, accuracy page, How it works page, README, writeup, video script.
-- **Not done:** deploying to AWS, smog email alerts, Chris's data checks, the usability test, the video.
+- **Live:** <https://main.d2xja52nvbwulp.amplifyapp.com> (Amplify Hosting, Mumbai; deployed by Chris). Demo by default; `?live=1` shows real Delhi data from the AWS pipeline.
+- **On `main`:** everything in Tier 1, plus squad share, the smog-lid strip, the accuracy page and the How it works page.
+- **Cut:** smog email alerts (not enough time to deploy and test them safely) and the Tier 3 extras.
+- **Not done:** Chris's data checks, the usability test, the video, submitting.
 
 Earlier:
 - **Phase 0:** project skeleton (web app, AWS Amplify backend skeleton, estimator package).
@@ -95,18 +96,18 @@ Need a change in someone else's folder? Ask them in the group chat; don't edit i
 ## Lead (you): AWS owner, alerts feature, final decisions
 
 - [x] Merge the app shell (PR #4) and the AWS backend (PR #5) into `main`.
-- [ ] Merge PR #6 (ground details, share, accuracy, How it works, docs) so Amplify deploys it.
+- [x] Merge PR #6 (ground details, share, accuracy, How it works, docs) so Amplify deploys it.
 
 **19 Dec, as soon as you have the AWS account (blocks going live). The backend code is already written and tested; this is just deploying it:**
 - [x] Create the AWS account (done 19 Dec).
 - [ ] Switch the region to **Mumbai (`ap-south-1`)** and create a **$5/month AWS Budget alarm** with an email alert.
-- [ ] **Amplify console → Create new app → GitHub** → `jake-thomas1/winterhacks`, branch `main`. Keep the build settings from `amplify.yml`. Let the service role be created.
-- [ ] Amplify app → **Hosting → Secrets → Manage secrets → add `OPENAQ_API_KEY`** (the same OpenAQ key), then **Redeploy** the branch.
-- [ ] When the build is green, wait 15 minutes and open the site with **`?live=1`**. You should see a green **LIVE** pill and "Forecast updated X min ago".
+- [x] (Chris, 20 Dec) **Amplify console → Create new app → GitHub** → `jake-thomas1/winterhacks`, branch `main`. Keep the build settings from `amplify.yml`. Let the service role be created.
+- [x] (Chris, 20 Dec) Amplify app → **Hosting → Secrets → Manage secrets → add `OPENAQ_API_KEY`** (the same OpenAQ key), then **Redeploy** the branch.
+- [x] When the build is green, wait 15 minutes and open the site with **`?live=1`**. (Checked 20 Dec: LIVE pill, forecast updated minutes earlier.) You should see a green **LIVE** pill and "Forecast updated X min ago".
 - [ ] Check it for the video: **DynamoDB → Tables → `AirTable…` → Explore items** shows `STATION#…`, `MODEL#…`, `GROUND#…` and `WINDOWS#…` items; **EventBridge → Rules** shows the three rules; **CloudWatch → Log groups** shows the Lambda logs.
 - [ ] If the build fails, paste the build log to Claude.
 
-**Build (19 Dec, after Claude's Phase 2 backend is merged): Tier 2 smog alerts**
+**Cut on 20 Dec (not enough time to deploy and test safely). Tier 2 smog alerts:**
 - [ ] `amplify/functions/schedule-alerts/`: when a `windows.updated` event arrives on the custom EventBridge bus, create, update or delete an **EventBridge Scheduler one-time schedule** 45 min before each good window.
 - [ ] `amplify/functions/notify/`: the schedule's target. It sends an **SNS email** ("North Ground looks good 13:30–15:00, 58% chance safe, grade B"), plus a "window closed" email if the window disappears.
 - [ ] `apps/web/src/features/alerts/`: a simple "Email me when a window opens" form (Cognito sign-in via Amplify Auth).

@@ -50,7 +50,7 @@ export function VideoMode({ enabled, onStep, children, className = '' }: VideoMo
   return (
     <div
       data-video-mode={enabled ? 'true' : undefined}
-      className={`${enabled ? 'text-lg [&_button]:min-h-12 [&_button]:text-base [&_h1]:text-4xl [&_h2]:text-3xl [&_label]:text-base [&_p]:text-base [&_span]:text-base' : ''} ${className}`}
+      className={`${enabled ? 'text-lg [&_button:not(.inline)]:min-h-12 [&_button]:text-base [&_h1]:text-4xl [&_h2]:text-3xl [&_label]:text-base [&_p]:text-base [&_span]:text-base' : ''} ${className}`}
     >
       {children}
     </div>

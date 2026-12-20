@@ -2,6 +2,8 @@
 
 *Pick a smog-safe time and ground for cricket practice, and see how far to trust the answer.*
 
+**Try it:** <https://main.d2xja52nvbwulp.amplifyapp.com> (a recorded real smog episode; add `?live=1` for today's Delhi data).
+
 ## Idea and impact
 
 Every December, Delhi's air can swing from "satisfactory" to "very poor" within a few hours. For a
@@ -72,7 +74,7 @@ CPCB and US EPA guidance.
 
 The core loop works end to end on real data:
 - a recorded real Delhi smog episode (13–19 Nov 2026, 64 monitors) for the demo
-- live Delhi data via `?live=1`
+- live Delhi data from the deployed AWS pipeline via `?live=1` (<https://main.d2xja52nvbwulp.amplifyapp.com/?live=1>)
 - 47 automated tests covering the estimator, backend pipeline and share features
 - an offline dry run of the full AWS pipeline on live data
 - every feature checked in a real browser at phone size

@@ -139,7 +139,7 @@ export function TimelineChart({ groundName, timeline, windows, threshold, asOf }
                 stroke="#5ee08a"
                 strokeWidth={2}
                 ifOverflow="hidden"
-                label={{ value: 'practise', position: 'insideTop', fill: '#c9f5d6', fontSize: 11 }}
+                label={{ value: 'practise', position: 'insideTopLeft', offset: 4, fill: '#c9f5d6', fontSize: 11 }}
               />
             ))}
             <XAxis
