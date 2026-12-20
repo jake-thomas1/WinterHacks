@@ -4,21 +4,16 @@
  * 48-hour forecast, and a table of every nearby monitor with its freshness and
  * the stale simulator.
  */
-import { DEFAULT_PARAMS, bearingDeg, pm25ToAqi, type AqiStandard, type Dashboard } from '@caw/estimator';
-import { lazy, Suspense } from 'react';
-import type { CSSProperties } from 'react';
-import { km, pct, pm, windowLabel } from '../../app/format';
+import { DEFAULT_PARAMS, type AqiStandard, type Dashboard } from '@caw/estimator';
+import { pct, pm, windowLabel } from '../../app/format';
 import { href } from '../../app/router';
 import AqiPill from '../dashboard/AqiPill';
-import FreshnessChip from '../dashboard/FreshnessChip';
+import ForecastPanel from '../dashboard/ForecastPanel';
+import StationList from '../dashboard/StationList';
 import GradeBadge from '../dashboard/GradeBadge';
 import StationMap from './StationMap';
 
-const TimelineChart = lazy(() => import('../dashboard/TimelineChart'));
 const { gradeA, gradeB, gradeC } = DEFAULT_PARAMS;
-
-const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
-const compass = (deg: number) => COMPASS[Math.round(deg / 45) % 8];
 
 export interface GroundScreenProps {
   dashboard: Dashboard;
@@ -41,11 +36,6 @@ export function GroundScreen({ dashboard: d, groundId, aqiStandard, onMakeStale,
     );
   }
   const { ground: g, now, aqi } = view;
-  const weight = new Map(now.evidence.filter((e) => e.stationId).map((e) => [e.stationId!, e]));
-  const nearby = d.stations
-    .filter((s) => (s.distances[g.id] ?? Infinity) <= 15)
-    .sort((a, b) => a.distances[g.id]! - b.distances[g.id]!)
-    .slice(0, 12);
   const best = d.windows.find((w) => w.groundId === g.id);
   const hasData = Number.isFinite(now.median);
 
@@ -154,79 +144,8 @@ export function GroundScreen({ dashboard: d, groundId, aqiStandard, onMakeStale,
         <StationMap view={view} stations={d.stations} />
       </section>
 
-      <section aria-labelledby="gd-fc-title" className="rounded-3xl bg-navy-800 p-5 ring-1 ring-white/10 sm:p-6">
-        <h2 id="gd-fc-title" className="mb-3 text-lg font-semibold">
-          Next 48 hours at {g.name}
-        </h2>
-        <Suspense fallback={<div className="h-72 animate-pulse rounded-2xl bg-navy-900" aria-label="Loading chart" />}>
-          <TimelineChart
-            groundName={g.name}
-            timeline={view.timeline}
-            windows={d.windows.filter((w) => w.groundId === g.id)}
-            threshold={d.threshold}
-            asOf={d.asOf}
-          />
-        </Suspense>
-      </section>
-
-      <section aria-labelledby="tbl-title" className="rounded-3xl bg-navy-800 p-5 ring-1 ring-white/10 sm:p-6">
-        <h2 id="tbl-title" className="text-lg font-semibold">
-          Nearby monitors
-        </h2>
-        <p className="mt-1 text-sm text-haze-300">
-          Try "Make quiet" on the monitor with the most weight: it simulates that monitor going offline, and you can watch the confidence
-          and the recommendation change.
-        </p>
-        <ul className="nearby">
-          {nearby.map((s) => {
-            const a = s.pm25 !== null ? pm25ToAqi(s.pm25, aqiStandard) : null;
-            const ev = weight.get(s.id);
-            return (
-              <li key={s.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-3">
-                <div className="min-w-0 flex-1 basis-56">
-                  <p className="font-medium">{s.name}</p>
-                  <p className="text-xs text-haze-400">
-                    {km(s.distances[g.id]!)} {compass(bearingDeg(g.lat, g.lon, s.lat, s.lon))} ·{' '}
-                    {s.grade === 'reference' ? 'reference monitor' : 'low-cost sensor'} ·{' '}
-                    {ev ? <span className="text-sky-200">{pct(ev.weight)} of the estimate</span> : 'not used'}
-                  </p>
-                  <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                    {s.pm25 !== null && a && (
-                      <span className="air-level" style={{ '--severity': a.band.color } as CSSProperties}>
-                        <strong>{pm(s.pm25)} µg/m³</strong> · <span className="severity">{a.band.name}</span>
-                      </span>
-                    )}
-                    <FreshnessChip ageHours={s.ageHours} simulatedStale={s.simulatedStale} />
-                  </div>
-                </div>
-                {s.simulatedStale ? (
-                  <button
-                    type="button"
-                    onClick={() => onClearStale(s.id)}
-                    className="min-h-11 whitespace-nowrap rounded-xl border border-orange-300/50 px-3 text-sm font-medium text-orange-100"
-                  >
-                    Restore
-                  </button>
-                ) : (
-                  ev && (
-                    <button
-                      type="button"
-                      onClick={() => onMakeStale(s.id)}
-                      className="min-h-11 whitespace-nowrap rounded-xl border border-white/15 px-3 text-sm font-medium text-haze-300 hover:text-frost"
-                      aria-label={`Simulate ${s.name} going quiet`}
-                    >
-                      Make quiet
-                    </button>
-                  )
-                )}
-              </li>
-            );
-          })}
-        </ul>
-        {nearby.length === 0 && (
-          <p className="mt-3 text-sm text-haze-300">No monitors within 15 km. Estimates here rely on the forecast model.</p>
-        )}
-      </section>
+      <ForecastPanel dashboard={d} view={view} />
+      <StationList dashboard={d} aqiStandard={aqiStandard} nearby={{ view, onMakeStale, onClearStale }} />
     </div>
   );
 }
