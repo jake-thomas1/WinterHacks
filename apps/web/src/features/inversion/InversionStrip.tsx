@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { CSSProperties, PointerEvent } from 'react';
-import type { TimelinePoint } from '../../../../../packages/estimator/src/dashboard.js';
+import type { TimelinePoint } from '@caw/estimator';
 
 export interface InversionStripProps {
   timeline: TimelinePoint[];
@@ -27,8 +27,7 @@ interface Segment extends PointWithTime {
 }
 
 const MISSING_STYLE: CSSProperties = {
-  backgroundImage:
-    'repeating-linear-gradient(135deg, rgba(148,163,184,.32) 0 3px, rgba(15,23,42,.55) 3px 7px)',
+  backgroundImage: 'repeating-linear-gradient(135deg, rgba(148,163,184,.32) 0 3px, rgba(15,23,42,.55) 3px 7px)',
 };
 
 function formatTime(isoTime: string) {
@@ -67,6 +66,18 @@ function colorFor(tone: string) {
   }
 }
 
+const mixingKey = [
+  ['very-low', '<250 m'],
+  ['low', '250–699 m'],
+  ['higher', '700–1,499 m'],
+  ['strong', '≥1,500 m'],
+  ['missing', 'Unavailable'],
+] as const;
+
+function segmentStyle(tone: string) {
+  return tone === 'missing' ? MISSING_STYLE : { backgroundColor: colorFor(tone) };
+}
+
 function buildSegments(timeline: TimelinePoint[]): Segment[] {
   const points: PointWithTime[] = timeline
     .map((point) => ({ point, time: Date.parse(point.t) }))
@@ -84,7 +95,10 @@ function buildSegments(timeline: TimelinePoint[]): Segment[] {
     });
   }
 
-  const deltas = points.slice(1).map((point, index) => point.time - points[index]!.time).filter((delta) => delta > 0);
+  const deltas = points
+    .slice(1)
+    .map((point, index) => point.time - points[index]!.time)
+    .filter((delta) => delta > 0);
   const sortedDeltas = [...deltas].sort((a, b) => a - b);
   const nominalStep = sortedDeltas[Math.floor((sortedDeltas.length - 1) / 2)] ?? domain;
   const maxHalfWidth = nominalStep / 2;
@@ -127,28 +141,22 @@ export function InversionStrip({
 }: InversionStripProps) {
   const segments = useMemo(() => buildSegments(timeline), [timeline]);
   const [hoverTime, setHoverTime] = useState<number | null>(null);
-  const [pointerReadout, setPointerReadout] = useState<Segment | undefined>();
 
   if (!enabled) return null;
   if (!segments.length) {
     return (
-      <section className={`mt-3 ${className}`} aria-label="Mixing height">
+      <section className={`mixing ${className}`} aria-label="Mixing height">
         <h3 className="text-sm font-semibold text-frost">Mixing height</h3>
         <p className="mt-1 text-sm text-haze-400">No mixing-height timeline is available.</p>
       </section>
     );
   }
 
-  const selectedSegment = selectedTime
-    ? segments.reduce<Segment | undefined>((closest, segment) => {
-        if (!closest) return segment;
-        return Math.abs(Date.parse(selectedTime) - segment.time) < Math.abs(Date.parse(selectedTime) - closest.time)
-          ? segment
-          : closest;
-      }, undefined)
-    : hoverTime !== null
-      ? pointerReadout
-      : segments[0];
+  const cursor = selectedTime ? Date.parse(selectedTime) : hoverTime;
+  const selectedSegment =
+    cursor === null
+      ? segments[0]
+      : segments.reduce((closest, segment) => (Math.abs(cursor - segment.time) < Math.abs(cursor - closest.time) ? segment : closest));
 
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
     if (selectedTime) return;
@@ -157,37 +165,30 @@ export function InversionStrip({
     const first = segments[0]!.time;
     const last = segments[segments.length - 1]!.time;
     const time = first + fraction * (last - first);
-    const nearest = segments.reduce((best, segment) =>
-      Math.abs(segment.time - time) < Math.abs(best.time - time) ? segment : best,
-    );
     setHoverTime(time);
-    setPointerReadout(nearest);
   };
 
-  const insetStyle = {
-    marginLeft: `${Math.max(0, plotInsetLeft)}px`,
-    marginRight: `${Math.max(0, plotInsetRight)}px`,
-  } satisfies CSSProperties;
+  const insets = {
+    '--plot-left': `${Math.max(0, plotInsetLeft)}px`,
+    '--plot-right': `${Math.max(0, plotInsetRight)}px`,
+  } as CSSProperties;
 
   return (
-    <section className={`mt-3 ${className}`} aria-label="Mixing height timeline">
-      <div className="flex items-baseline justify-between gap-3" style={insetStyle}>
+    <section className={`mixing ${className}`} aria-label="Mixing height timeline" style={insets}>
+      <div className="mixing-heading">
         <h3 className="text-sm font-semibold text-frost">Mixing height</h3>
-        <p className="text-right text-xs text-haze-300" aria-live="polite" aria-atomic="true">
+        <p className="text-xs text-haze-300" aria-live="polite" aria-atomic="true">
           {pointReadout(selectedSegment)}
         </p>
       </div>
 
       <div
         className="relative mt-2 h-3 overflow-hidden rounded-full bg-navy-700"
-        style={insetStyle}
+        style={{ marginInline: 'var(--plot-left) var(--plot-right)' }}
         role="img"
         aria-label="Boundary-layer mixing height over time. Slate means under 250 metres, blue 250 to 699 metres, teal 700 to 1,499 metres, pale cyan 1,500 metres or higher, and hatched means unavailable."
         onPointerMove={onPointerMove}
-        onPointerLeave={() => {
-          setHoverTime(null);
-          setPointerReadout(undefined);
-        }}
+        onPointerLeave={() => setHoverTime(null)}
       >
         {segments.map((segment) => (
           <span
@@ -197,23 +198,23 @@ export function InversionStrip({
             style={{
               left: `${segment.left}%`,
               width: `${segment.width}%`,
-              backgroundColor: colorFor(segment.tone),
-              ...(segment.tone === 'missing' ? MISSING_STYLE : {}),
+              ...segmentStyle(segment.tone),
             }}
           />
         ))}
       </div>
 
-      <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-haze-300" style={insetStyle}>
-        <span>Slate: &lt;250 m</span>
-        <span>Blue: 250–699 m</span>
-        <span>Teal: 700–1,499 m</span>
-        <span>Pale cyan: ≥1,500 m</span>
-        <span>Hatched: unavailable</span>
+      <div className="mixing-key">
+        {mixingKey.map(([tone, label]) => (
+          <span key={tone}>
+            <i aria-hidden="true" style={segmentStyle(tone)} />
+            {label}
+          </span>
+        ))}
       </div>
 
-      <p className="mt-2 text-xs leading-relaxed text-haze-400" style={insetStyle}>
-        Winter smog is trapped under a 'lid' of warm air; air usually clears when the lid lifts, often 1–4 pm.
+      <p className="mt-2 text-xs leading-relaxed text-haze-400">
+        A layer of warm air can trap winter smog. Air usually clears as this layer rises, often between 1 and 4 pm.
       </p>
     </section>
   );

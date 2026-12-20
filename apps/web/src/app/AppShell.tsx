@@ -20,7 +20,7 @@ export interface AppShellProps {
   footer?: ReactNode;
 }
 
-function MobileScale({ aqiStandard, onAqiStandard }: Pick<AppShellProps, 'aqiStandard' | 'onAqiStandard'>) {
+function AqiSelector({ aqiStandard, onAqiStandard }: Pick<AppShellProps, 'aqiStandard' | 'onAqiStandard'>) {
   const [open, setOpen] = useState(false);
   const container = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -42,7 +42,7 @@ function MobileScale({ aqiStandard, onAqiStandard }: Pick<AppShellProps, 'aqiSta
 
   return (
     <div
-      className="mobile-scale"
+      className="aqi-selector"
       ref={container}
       onBlur={(event) => {
         if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false);
@@ -113,6 +113,7 @@ function ThemeToggle({ hidden }: { hidden: boolean }) {
 }
 
 export function AppShell({ mode, aqiStandard, onAqiStandard, nav, current, videoMode, children, footer }: AppShellProps) {
+  const activeSection = current === 'ground' ? 'dashboard' : current;
   return (
     <div className="shell">
       <header className="mast">
@@ -121,41 +122,19 @@ export function AppShell({ mode, aqiStandard, onAqiStandard, nav, current, video
           Clear Air Window
         </a>
         <div className="settings">
-          {!videoMode && (
-            <div role="group" aria-label="AQI scale" className="switch">
-              {(['NAQI', 'US_EPA'] as const).map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  aria-pressed={aqiStandard === s}
-                  onClick={() => onAqiStandard(s)}
-                  className={`min-h-9 rounded-full px-3 font-medium ${aqiStandard === s ? 'bg-haze-300 text-navy-950' : 'text-haze-300'}`}
-                >
-                  {s === 'NAQI' ? 'India AQI' : 'US AQI'}
-                </button>
-              ))}
-            </div>
-          )}
-          {!videoMode && <MobileScale aqiStandard={aqiStandard} onAqiStandard={onAqiStandard} />}
+          {!videoMode && <AqiSelector aqiStandard={aqiStandard} onAqiStandard={onAqiStandard} />}
           {mode === 'live' && <span className="live">Live</span>}
           <ThemeToggle hidden={videoMode} />
         </div>
         {!videoMode && nav.length > 1 && (
-          <nav data-route={current} aria-label="Main" className="-mt-1 flex gap-1 overflow-x-auto text-sm">
+          <nav data-route={activeSection} aria-label="Main">
             {nav.map((n) => (
               <a
                 key={n.route.name}
                 href={href(n.route)}
-                aria-current={current === n.route.name ? 'page' : undefined}
-                className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-4 ${current === n.route.name ? 'bg-navy-800 font-semibold text-frost' : 'text-haze-300 hover:text-frost'}`}
+                aria-current={activeSection === n.route.name ? (current === activeSection ? 'page' : 'location') : undefined}
               >
-                {n.route.name === 'dashboard' ? (
-                  <SunMedium />
-                ) : n.route.name === 'accuracy' ? (
-                  <ChartNoAxesCombined />
-                ) : (
-                  <BookOpen />
-                )}
+                {n.route.name === 'dashboard' ? <SunMedium /> : n.route.name === 'accuracy' ? <ChartNoAxesCombined /> : <BookOpen />}
                 {n.label}
               </a>
             ))}

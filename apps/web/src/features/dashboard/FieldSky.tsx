@@ -60,10 +60,10 @@ function render(
   h: number,
   t: number,
   values: number[],
+  wide: boolean,
 ) {
   const [day, dusk, dawn, haze, mist, sunX, sunY] = values as [number, number, number, number, number, number, number];
   const veil = clamp(haze * 0.75 + mist * 0.22);
-  const wide = w >= 960;
   const x = (wide ? sunX : 0.88 + (sunX - 0.64) * 0.45) * w;
   const y = sunY * h;
   const sky = ctx.createLinearGradient(0, 0, 0, h * 0.69);
@@ -213,6 +213,8 @@ export default function FieldSky(props: Light) {
   useEffect(() => {
     const canvas = ref.current!;
 
+    // Match the page layout even when the scrollbar narrows the canvas.
+    const desktop = window.matchMedia('(min-width: 960px)');
     const still = window.matchMedia('(prefers-reduced-motion: reduce)');
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
@@ -234,7 +236,7 @@ export default function FieldSky(props: Light) {
       current.forEach((v, i) => {
         current[i] = mix(v, target.current[i]!, still.matches ? 1 : 1 - Math.exp(-dt * 2.1));
       });
-      render(ctx!, field, clouds, wisps, canvas.clientWidth, canvas.clientHeight, time, current);
+      render(ctx!, field, clouds, wisps, canvas.clientWidth, canvas.clientHeight, time, current, desktop.matches);
     }
     function update() {
       cancelAnimationFrame(frame);

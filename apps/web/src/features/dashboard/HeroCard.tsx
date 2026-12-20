@@ -43,7 +43,7 @@ export function HeroCard({ dashboard: d, onSelectGround, actions }: HeroCardProp
         <FieldSky hour={hour + Number(minutes) / 60} daylight={daylight} haze={haze} mist={mist} />
       </div>
       {best ? (
-        <>
+        <div className="recommendation">
           <div className="landscape">
             <p className="eyebrow">
               <Clock3 size={16} /> Best practice window · {dayLabel(best.start, d.asOf)}
@@ -98,7 +98,7 @@ export function HeroCard({ dashboard: d, onSelectGround, actions }: HeroCardProp
               </ul>
             </div>
           )}
-        </>
+        </div>
       ) : fallback ? (
         <div className="fallback">
           <p className="text-sm font-medium text-haze-300">Next 48 hours</p>

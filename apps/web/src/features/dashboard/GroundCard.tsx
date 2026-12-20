@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 /**
  * One practice ground: the air now (with unit, AQI colour and the 80% band),
@@ -9,21 +8,34 @@ import { km, pct, pm } from '../../app/format';
 import AqiPill from './AqiPill';
 import FreshnessChip from './FreshnessChip';
 import GradeBadge from './GradeBadge';
+import SimulationAction, { type SimulationControls } from './SimulationAction';
 
-export interface GroundCardProps {
+export interface GroundCardProps extends SimulationControls {
   view: GroundView;
   stations: StationStatus[];
   aqiStandard: AqiStandard;
   selected: boolean;
+  expanded: boolean;
+  onExpand(): void;
+  threshold: number;
   onSelect(): void;
-  onMakeStale(stationId: string): void;
-  onClearStale(stationId: string): void;
   /** Optional link to the full ground detail screen (when it exists). */
   detailHref?: string;
 }
 
-export function GroundCard({ view, stations, aqiStandard, selected, onSelect, onMakeStale, onClearStale, detailHref }: GroundCardProps) {
-  const [expanded, setExpanded] = useState(false);
+export function GroundCard({
+  view,
+  stations,
+  aqiStandard,
+  selected,
+  expanded,
+  onExpand,
+  threshold,
+  onSelect,
+  onMakeStale,
+  onClearStale,
+  detailHref,
+}: GroundCardProps) {
   const { ground, now, aqi } = view;
   const stationEvidence = now.evidence.filter((e) => e.kind === 'station');
   const lead = stationEvidence[0];
@@ -31,6 +43,7 @@ export function GroundCard({ view, stations, aqiStandard, selected, onSelect, on
   const staleHere = stations
     .filter((s) => s.simulatedStale && (s.distances[ground.id] ?? Infinity) <= 12)
     .sort((a, b) => a.distances[ground.id]! - b.distances[ground.id]!)[0];
+  const simulationStation = staleHere ?? (lead?.stationId ? { id: lead.stationId, name: lead.label, simulatedStale: false } : undefined);
   const hasData = Number.isFinite(now.median);
 
   return (
@@ -39,17 +52,25 @@ export function GroundCard({ view, stations, aqiStandard, selected, onSelect, on
       aria-labelledby={`ground-${ground.id}`}
       className={`rounded-3xl bg-navy-800 p-5 ring-1 transition ${selected ? 'ring-2 ring-sky-300/70' : 'ring-white/10'}`}
     >
-      <button className="compare-ground" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
-        <span>
-          <strong>{ground.name}</strong>
-          <AqiPill aqi={aqi} standard={aqiStandard} />
-        </span>
-        {hasData && (
-          <span className="ground-number">
-            {pm(now.median)} <small>µg/m³</small>
-          </span>
+      <button className="compare-ground" aria-expanded={expanded} onClick={onExpand}>
+        <strong>{ground.name}</strong>
+        <ChevronDown size={17} />
+        {hasData ? (
+          <>
+            <span className="ground-number">
+              {pm(now.median)} <small>µg/m³</small>
+            </span>
+            <AqiPill aqi={aqi} standard={aqiStandard} />
+            <span className="ground-range">
+              {pm(now.lo80)}–{pm(now.hi80)} µg/m³
+            </span>
+            <span className="ground-chance">
+              {pct(now.pSafe)} chance under {threshold} µg/m³
+            </span>
+          </>
+        ) : (
+          <span className="ground-missing">No current estimate</span>
         )}
-        <ChevronDown size={16} />
       </button>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <h3 id={`ground-${ground.id}`} className="text-lg font-semibold">
@@ -59,7 +80,7 @@ export function GroundCard({ view, stations, aqiStandard, selected, onSelect, on
       </div>
 
       {hasData ? (
-        <div className="mt-3">
+        <div className="ground-estimate mt-3">
           <p className="text-xs text-haze-400">Air right now (estimate)</p>
           <p className="mt-0.5 flex flex-wrap items-baseline gap-x-2">
             <span className="text-3xl font-bold tabular-nums">{pm(now.median)}</span>
@@ -72,7 +93,7 @@ export function GroundCard({ view, stations, aqiStandard, selected, onSelect, on
           <p className="mt-1 text-sm text-haze-300">{pct(now.pSafe)} chance it's under the safe limit right now.</p>
         </div>
       ) : (
-        <p className="mt-3 text-sm text-haze-300">No data for this ground right now. We won't guess.</p>
+        <p className="ground-estimate mt-3 text-sm text-haze-300">No data for this ground right now. We won't guess.</p>
       )}
 
       {view.nearestStation && (
@@ -122,25 +143,8 @@ export function GroundCard({ view, stations, aqiStandard, selected, onSelect, on
         >
           {selected ? 'Showing forecast' : 'Show 48-hour forecast'}
         </button>
-        {staleHere ? (
-          <button
-            type="button"
-            onClick={() => onClearStale(staleHere.id)}
-            className="min-h-11 rounded-xl border border-orange-300/50 px-4 text-sm font-medium text-orange-100"
-          >
-            Restore {staleHere.name.split(',')[0]}
-          </button>
-        ) : (
-          lead?.stationId && (
-            <button
-              type="button"
-              onClick={() => onMakeStale(lead.stationId!)}
-              className="min-h-11 rounded-xl border border-white/15 px-4 text-sm font-medium text-haze-300 hover:text-frost"
-              title="Demo simulator: hide this station's recent readings"
-            >
-              Simulate: {lead.label.split(',')[0]} goes quiet
-            </button>
-          )
+        {simulationStation && (
+          <SimulationAction station={simulationStation} onMakeStale={onMakeStale} onClearStale={onClearStale} showStationName />
         )}
         {detailHref && (
           <a href={detailHref} className="inline-flex min-h-11 items-center rounded-xl px-4 text-sm font-medium text-sky-200 underline">
