@@ -3,6 +3,7 @@ import { Duration, RemovalPolicy, Stack } from 'aws-cdk-lib';
 import { AttributeType, BillingMode, StreamViewType, Table } from 'aws-cdk-lib/aws-dynamodb';
 import { EventBus, Rule, Schedule } from 'aws-cdk-lib/aws-events';
 import { LambdaFunction } from 'aws-cdk-lib/aws-events-targets';
+import { CfnFunction } from 'aws-cdk-lib/aws-lambda';
 import { auth } from './auth/resource';
 import { data } from './data/resource';
 import { computeWindows } from './functions/compute-windows/resource';
@@ -23,6 +24,16 @@ import { EVENTS } from './functions/shared/constants';
  *                                         DynamoDB ◄── get-dashboard ◄── AppSync ◄── web app
  */
 const backend = defineBackend({ auth, data, ingestStations, ingestModel, computeWindows, getDashboard });
+
+// Amplify generates a 1536 MiB CDK handler to upload the model introspection
+// assets. The Mumbai deployment account limits Lambda functions to 512 MiB.
+for (const resource of Stack.of(backend.data.resources.graphqlApi).node.findAll()) {
+  if (resource instanceof CfnFunction && resource.node.scope?.node.id.startsWith('Custom::CDKBucketDeployment')) {
+    if (typeof resource.memorySize === 'number' && resource.memorySize > 512) {
+      resource.memorySize = 512;
+    }
+  }
+}
 
 const fns = {
   ingestStations: backend.ingestStations.resources.lambda,
