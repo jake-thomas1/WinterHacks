@@ -4,9 +4,10 @@
  * sits underneath and aligns with the plot area via PLOT_INSET_*.
  */
 import type { PracticeWindow, TimelinePoint } from '@caw/estimator';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import {
   Area,
+  CartesianGrid,
   ComposedChart,
   Line,
   ReferenceArea,
@@ -71,6 +72,7 @@ function TooltipBody({ active, payload, asOf }: TooltipContentProps<number, stri
 }
 
 export function TimelineChart({ groundName, timeline, windows, threshold, asOf }: TimelineChartProps) {
+  const [cursor, setCursor] = useState<number>();
   const rows: Row[] = useMemo(
     () =>
       timeline.map((p) => {
@@ -125,78 +127,127 @@ export function TimelineChart({ groundName, timeline, windows, threshold, asOf }
   if (!rows.length) return <p className="text-sm text-haze-300">No forecast for this ground.</p>;
 
   return (
-    <figure>
-      <div role="img" aria-label={summary} className="h-56 w-full sm:h-64">
-        <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={rows} margin={{ top: 8, right: PLOT_INSET_RIGHT, bottom: 0, left: 0 }}>
-            {windows.map((w) => (
-              <ReferenceArea
-                key={w.start}
-                x1={Date.parse(w.start)}
-                x2={Date.parse(w.end)}
-                fill="#00b050"
-                fillOpacity={0.35}
-                stroke="#5ee08a"
-                strokeWidth={2}
-                ifOverflow="hidden"
-                label={{ value: 'practise', position: 'insideTopLeft', offset: 4, fill: '#c9f5d6', fontSize: 11 }}
+    <>
+      <figure className="timeline">
+        <div role="img" aria-label={summary} className="h-56 w-full sm:h-64">
+          <ResponsiveContainer width="100%" height="100%">
+            <ComposedChart
+              data={rows}
+              onMouseMove={({ activeLabel }) => setCursor(typeof activeLabel === 'number' ? activeLabel : undefined)}
+              onMouseLeave={() => setCursor(undefined)}
+              margin={{ top: 8, right: PLOT_INSET_RIGHT, bottom: 0, left: 0 }}
+            >
+              <CartesianGrid vertical={false} stroke="var(--track)" strokeDasharray="3 5" />
+              {windows.map((w) => (
+                <ReferenceArea
+                  key={w.start}
+                  x1={Date.parse(w.start)}
+                  x2={Date.parse(w.end)}
+                  fill="#00b050"
+                  fillOpacity={0.35}
+                  stroke="var(--window)"
+                  strokeWidth={2}
+                  ifOverflow="hidden"
+                />
+              ))}
+              <XAxis
+                dataKey="t"
+                type="number"
+                scale="time"
+                domain={['dataMin', 'dataMax']}
+                ticks={ticks}
+                interval={0}
+                tickFormatter={(t: number) => {
+                  const d = new Date(t);
+                  return clock(d).startsWith('12:00 am') ? dayLabel(d, asOf).split(' ')[0]!.replace(',', '') : 'noon';
+                }}
+                tick={{ fill: 'var(--color-haze-400)', fontSize: 11 }}
+                axisLine={false}
+                tickLine={false}
               />
-            ))}
-            <XAxis
-              dataKey="t"
-              type="number"
-              scale="time"
-              domain={['dataMin', 'dataMax']}
-              ticks={ticks}
-              interval={0}
-              tickFormatter={(t: number) => {
-                const d = new Date(t);
-                return clock(d).startsWith('12:00 am') ? dayLabel(d, asOf).split(' ')[0]!.replace(',', '') : 'noon';
-              }}
-              tick={{ fill: '#9fb3c8', fontSize: 11 }}
-              stroke="#7a8ea6"
-            />
-            <YAxis
-              width={PLOT_INSET_LEFT}
-              scale="log"
-              domain={[Y_MIN, yMax]}
-              ticks={yTicks}
-              allowDataOverflow
-              tick={{ fill: '#9fb3c8', fontSize: 11 }}
-              stroke="#7a8ea6"
-              label={{ value: 'µg/m³', angle: -90, position: 'insideLeft', fill: '#9fb3c8', fontSize: 11, dy: 20 }}
-            />
-            <Area dataKey="band" type="monotone" fill="#7cc4ff" fillOpacity={0.3} stroke="none" isAnimationActive={false} connectNulls={false} />
-            {nights.map((n) => (
-              <ReferenceArea key={n.x1} x1={n.x1} x2={n.x2} fill="#070e22" fillOpacity={0.45} strokeOpacity={0} ifOverflow="hidden" />
-            ))}
-            <ReferenceLine
-              y={threshold}
-              stroke="#92d050"
-              strokeDasharray="5 4"
-              label={{ value: `safe limit ${threshold}`, position: 'insideTopRight', fill: '#c9eaa8', fontSize: 11 }}
-            />
-            <Line dataKey="median" type="monotone" stroke="#f4f7fb" strokeWidth={2.5} dot={false} isAnimationActive={false} connectNulls={false} />
-            <Tooltip content={(props) => <TooltipBody {...(props as TooltipContentProps<number, string>)} asOf={asOf} />} />
-          </ComposedChart>
-        </ResponsiveContainer>
-      </div>
-      <InversionStrip timeline={timeline} enabled plotInsetLeft={PLOT_INSET_LEFT} plotInsetRight={PLOT_INSET_RIGHT} />
-      <figcaption className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-haze-300">
-        <span className="inline-flex items-center gap-1.5">
-          <span aria-hidden="true" className="inline-block h-0.5 w-5 bg-frost" /> best estimate
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span aria-hidden="true" className="inline-block h-3 w-5 rounded-sm bg-[#7cc4ff]/30" /> 80% range
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span aria-hidden="true" className="inline-block h-3 w-5 rounded-sm border border-[#00b050] bg-[#00b050]/25" /> recommended window
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span aria-hidden="true" className="inline-block h-3 w-5 rounded-sm bg-navy-950" /> night
-        </span>
-      </figcaption>
-    </figure>
+              <YAxis
+                width={PLOT_INSET_LEFT}
+                scale="log"
+                domain={[Y_MIN, yMax]}
+                ticks={yTicks}
+                allowDataOverflow
+                tick={{ fill: 'var(--color-haze-400)', fontSize: 11 }}
+                axisLine={false}
+                tickLine={false}
+                label={{
+                  value: 'µg/m³',
+                  angle: -90,
+                  position: 'insideLeft',
+                  fill: 'var(--color-haze-400)',
+                  fontSize: 11,
+                  dy: 20,
+                }}
+              />
+              <Area
+                dataKey="band"
+                type="monotone"
+                fill="#8d9fff"
+                fillOpacity={0.29}
+                stroke="none"
+                isAnimationActive={false}
+                connectNulls={false}
+              />
+              {nights.map((n) => (
+                <ReferenceArea
+                  key={n.x1}
+                  x1={n.x1}
+                  x2={n.x2}
+                  fill="var(--night-fill)"
+                  fillOpacity={0.45}
+                  strokeOpacity={0}
+                  ifOverflow="hidden"
+                />
+              ))}
+              <ReferenceLine
+                y={threshold}
+                stroke="var(--limit)"
+                strokeDasharray="5 4"
+                label={{ value: `limit ${threshold}`, position: 'insideTopRight', fill: 'var(--limit)', fontSize: 11 }}
+              />
+              <Line
+                dataKey="median"
+                type="monotone"
+                stroke="var(--line)"
+                strokeWidth={3}
+                activeDot={{ r: 5, fill: 'var(--line)', stroke: '#152049' }}
+                dot={false}
+                isAnimationActive={false}
+                connectNulls={false}
+              />
+              <Tooltip content={(props) => <TooltipBody {...(props as TooltipContentProps<number, string>)} asOf={asOf} />} />
+            </ComposedChart>
+          </ResponsiveContainer>
+        </div>
+
+        <figcaption className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-haze-300">
+          <span className="inline-flex items-center gap-1.5">
+            <span aria-hidden="true" className="inline-block h-0.5 w-5 bg-[var(--line)]" /> best estimate
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span aria-hidden="true" className="inline-block h-3 w-5 rounded-sm bg-[#8d9fff]/30" /> 80% range
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span aria-hidden="true" className="inline-block h-3 w-5 rounded-sm border border-[#00b050] bg-[#00b050]/25" />{' '}
+            recommended window
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span aria-hidden="true" className="inline-block h-3 w-5 rounded-sm bg-[var(--night-fill)]" /> night
+          </span>
+        </figcaption>
+      </figure>
+      <InversionStrip
+        selectedTime={cursor ? new Date(cursor).toISOString() : undefined}
+        timeline={timeline}
+        enabled
+        plotInsetLeft={PLOT_INSET_LEFT}
+        plotInsetRight={PLOT_INSET_RIGHT}
+      />
+    </>
   );
 }
 

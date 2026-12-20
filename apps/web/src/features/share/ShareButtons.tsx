@@ -1,3 +1,4 @@
+import { Send, CalendarPlus, Copy, Check } from 'lucide-react';
 /** "Send to squad" (WhatsApp) and "Add to calendar" (.ics) for a practice window. */
 import type { PracticeWindow } from '@caw/estimator';
 import { useState } from 'react';
@@ -31,26 +32,26 @@ export function ShareButtons({ window: w, ctx }: { window: PracticeWindow; ctx: 
   return (
     <>
       <a
-        href={whatsAppUrl(text)}
+        href={whatsAppUrl(text)} aria-label="Share with squad on WhatsApp"
         target="_blank"
         rel="noreferrer"
         className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#25D366] px-4 text-sm font-semibold text-navy-950"
       >
-        <span aria-hidden="true">💬</span> Send to squad on WhatsApp
+        <Send /> Share with squad
       </a>
       <button
         type="button"
         onClick={downloadIcs}
         className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-navy-700 px-4 text-sm font-medium hover:bg-navy-700/70"
       >
-        <span aria-hidden="true">📅</span> Add to calendar
+        <CalendarPlus /> <span>Add to calendar</span>
       </button>
       <button
         type="button"
-        onClick={copy}
+        onClick={copy} title={copied ? 'Copied' : 'Copy message'}
         className="inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-medium text-haze-300 underline hover:text-frost"
       >
-        {copied ? 'Copied' : 'Copy message'}
+        {copied ? <Check /> : <Copy />}<span className="sr-only">{copied ? 'Copied' : 'Copy message'}</span>
       </button>
       <span role="status" className="sr-only">
         {copied ? 'Message copied' : ''}

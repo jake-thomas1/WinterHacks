@@ -1,3 +1,4 @@
+import { ChartSpline, MapPinned } from 'lucide-react';
 /** The home screen: recommendation, grounds, forecast timeline, monitors. */
 import type { Dashboard, PracticeWindow } from '@caw/estimator';
 import { lazy, Suspense, type ReactNode } from 'react';
@@ -47,7 +48,7 @@ export function DashboardScreen({
       <section id="forecast" aria-labelledby="forecast-title" className="scroll-mt-4 rounded-3xl bg-navy-800 p-5 ring-1 ring-white/10 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 id="forecast-title" className="text-lg font-semibold">
-            Next 48 hours
+            <ChartSpline /> Next 48 hours
           </h2>
           <div role="group" aria-label="Choose a ground" className="flex flex-wrap gap-1">
             {d.grounds.map((g) => (
@@ -77,10 +78,11 @@ export function DashboardScreen({
       </section>
 
       <section aria-labelledby="grounds-title">
-        <h2 id="grounds-title" className="sr-only">
-          Your grounds
+        <h2 id="grounds-title" className="section-title">
+          <MapPinned /> Grounds in Delhi
         </h2>
-        <div className="grid gap-4">
+        <p className="comparison-caption">Current PM2.5 estimates · µg/m³</p>
+        <div className="grounds">
           {d.grounds.map((g) => (
             <GroundCard
               key={g.ground.id}

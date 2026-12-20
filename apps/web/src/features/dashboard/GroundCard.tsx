@@ -1,9 +1,10 @@
+import { useState } from 'react';
+import { ChevronDown } from 'lucide-react';
 /**
  * One practice ground: the air now (with unit, AQI colour and the 80% band),
  * how much to trust it, the evidence behind it, and the stale simulator.
  */
 import type { AqiStandard, GroundView, StationStatus } from '@caw/estimator';
-import Explainer from '../../components/Explainer';
 import { km, pct, pm } from '../../app/format';
 import AqiPill from './AqiPill';
 import FreshnessChip from './FreshnessChip';
@@ -22,6 +23,7 @@ export interface GroundCardProps {
 }
 
 export function GroundCard({ view, stations, aqiStandard, selected, onSelect, onMakeStale, onClearStale, detailHref }: GroundCardProps) {
+  const [expanded, setExpanded] = useState(false);
   const { ground, now, aqi } = view;
   const stationEvidence = now.evidence.filter((e) => e.kind === 'station');
   const lead = stationEvidence[0];
@@ -33,9 +35,22 @@ export function GroundCard({ view, stations, aqiStandard, selected, onSelect, on
 
   return (
     <article
+      data-expanded={expanded}
       aria-labelledby={`ground-${ground.id}`}
       className={`rounded-3xl bg-navy-800 p-5 ring-1 transition ${selected ? 'ring-2 ring-sky-300/70' : 'ring-white/10'}`}
     >
+      <button className="compare-ground" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+        <span>
+          <strong>{ground.name}</strong>
+          <AqiPill aqi={aqi} standard={aqiStandard} />
+        </span>
+        {hasData && (
+          <span className="ground-number">
+            {pm(now.median)} <small>µg/m³</small>
+          </span>
+        )}
+        <ChevronDown size={16} />
+      </button>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <h3 id={`ground-${ground.id}`} className="text-lg font-semibold">
           {ground.name}
@@ -52,8 +67,7 @@ export function GroundCard({ view, stations, aqiStandard, selected, onSelect, on
             <AqiPill aqi={aqi} standard={aqiStandard} />
           </p>
           <p className="mt-1 flex items-center gap-1 text-sm text-haze-300">
-            Likely between {pm(now.lo80)} and {pm(now.hi80)} µg/m³
-            <Explainer topic="band-80" />
+            80% range · {pm(now.lo80)}–{pm(now.hi80)} µg/m³
           </p>
           <p className="mt-1 text-sm text-haze-300">{pct(now.pSafe)} chance it's under the safe limit right now.</p>
         </div>
@@ -70,7 +84,6 @@ export function GroundCard({ view, stations, aqiStandard, selected, onSelect, on
             className="mt-1"
             ageHours={view.nearestStation.ageHours}
             simulatedStale={stations.find((s) => s.id === view.nearestStation!.id)?.simulatedStale}
-            explain
           />
         </div>
       )}
@@ -83,6 +96,7 @@ export function GroundCard({ view, stations, aqiStandard, selected, onSelect, on
               ▾
             </span>
           </summary>
+          <p className="text-sm text-haze-300">{now.gradeReason} The range covers about 8 in 10 expected readings.</p>
           <ul className="mt-2 space-y-2.5">
             {now.evidence.slice(0, 4).map((e) => (
               <li key={e.stationId ?? e.kind} className="text-sm">
@@ -99,7 +113,7 @@ export function GroundCard({ view, stations, aqiStandard, selected, onSelect, on
         </details>
       )}
 
-      <div className="mt-4 flex flex-wrap gap-2">
+      <div className="ground-actions mt-4 flex flex-wrap gap-2">
         <button
           type="button"
           onClick={onSelect}
