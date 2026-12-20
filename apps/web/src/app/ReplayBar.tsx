@@ -46,7 +46,7 @@ export function ReplayBar({
             type="button"
             onClick={() => onChange(new Date(asOf.getTime() - 3 * 3_600_000))}
             className="min-h-11 min-w-11 rounded-lg bg-navy-800 px-2 text-sm"
-            aria-label="Back 3 hours"
+            aria-label="−3h: back 3 hours"
           >
             −3h
           </button>
@@ -68,7 +68,7 @@ export function ReplayBar({
             type="button"
             onClick={() => onChange(new Date(asOf.getTime() + 3 * 3_600_000))}
             className="min-h-11 min-w-11 rounded-lg bg-navy-800 px-2 text-sm"
-            aria-label="Forward 3 hours"
+            aria-label="+3h: forward 3 hours"
           >
             +3h
           </button>

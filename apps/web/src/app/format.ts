@@ -46,7 +46,10 @@ export function onColor(hex: string): string {
     return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
   });
   const lum = 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
-  return lum > 0.25 ? '#070e22' : '#ffffff';
+  // Pick whichever gives the higher WCAG contrast (dark navy #070e22 has luminance ≈ 0.0045).
+  const onWhite = 1.05 / (lum + 0.05);
+  const onDark = (lum + 0.05) / (0.0045 + 0.05);
+  return onDark >= onWhite ? '#070e22' : '#ffffff';
 }
 
 /** Freshness of a station report: CPCB data normally arrives ~2 h late, so "fresh" is ≤ 2.5 h. */
