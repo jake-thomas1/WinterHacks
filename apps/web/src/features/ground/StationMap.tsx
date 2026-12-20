@@ -100,10 +100,7 @@ export function StationMap({ view, stations }: { view: GroundView; stations: Sta
               stroke={s.grade === 'lowcost' ? 'var(--color-frost)' : 'none'}
               strokeDasharray="2 2"
             >
-              <title>
-                {s.name}: {km(s.distances[g.id]!)} away, {s.ageLabel}
-                {w > 0 ? `, ${Math.round(w * 100)}% of the estimate` : ', not used'}
-              </title>
+              <title>{`${s.name}: ${km(s.distances[g.id]!)} away, ${s.ageLabel}${w > 0 ? `, ${Math.round(w * 100)}% of the estimate` : ', not used'}`}</title>
             </circle>
           </g>
         ))}
