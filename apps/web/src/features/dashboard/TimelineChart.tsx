@@ -145,8 +145,7 @@ export function TimelineChart({ groundName, timeline, windows, threshold, asOf }
                   x2={Date.parse(w.end)}
                   fill="#00b050"
                   fillOpacity={0.35}
-                  stroke="var(--window)"
-                  strokeWidth={2}
+                  stroke="none"
                   ifOverflow="hidden"
                 />
               ))}
@@ -232,7 +231,7 @@ export function TimelineChart({ groundName, timeline, windows, threshold, asOf }
             <span aria-hidden="true" className="inline-block h-3 w-5 rounded-sm bg-[#8d9fff]/30" /> 80% range
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span aria-hidden="true" className="inline-block h-3 w-5 rounded-sm border border-[#00b050] bg-[#00b050]/25" />{' '}
+            <span aria-hidden="true" className="inline-block h-3 w-5 rounded-sm bg-[#00b050]/35" />{' '}
             recommended window
           </span>
           <span className="inline-flex items-center gap-1.5">
