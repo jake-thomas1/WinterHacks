@@ -1,5 +1,5 @@
 /**
- * "How accurate are we?": leave-one-out results on the recorded Delhi episode,
+ * "Forecast accuracy": leave-one-out results on the recorded Delhi episode,
  * in plain words, plus a button that re-runs the test in your browser.
  */
 import { leaveOneOut, type BacktestRow } from '@caw/estimator';
@@ -70,15 +70,14 @@ export function AccuracyScreen() {
       <section className="rounded-3xl bg-navy-800 p-5 ring-1 ring-white/10 sm:p-6">
         <h2 className="text-2xl font-semibold">How accurate are we?</h2>
         <p className="mt-2 text-haze-300">
-          We tested the app the hard way: hide a real monitor, predict its reading from everything else, then compare with what it
-          actually measured. We repeated that for every reference monitor near Delhi, {tuned.asOfs} times across the smog week of 13–19
+          We hid one monitor at a time and compared its actual reading with the estimate from the remaining sources. We repeated this for every reference monitor near Delhi, {tuned.asOfs} times across the smog week of 13–19
           November 2026: about {now.n.toLocaleString('en-IN')} predictions per horizon.
         </p>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <div className="rounded-2xl bg-navy-900/60 p-4">
             <p className="text-3xl font-bold tabular-nums">{pctTxt(now.coverage80)}</p>
             <p className="text-sm text-haze-300">
-              of real readings fell inside our "likely between" range, which is meant to catch 80%. So the range means what it says.
+              of real readings fell inside our "likely between" range, which is meant to catch 80%.
             </p>
           </div>
           <div className="rounded-2xl bg-navy-900/60 p-4">
@@ -161,7 +160,7 @@ export function AccuracyScreen() {
       </section>
 
       <section className="rounded-3xl bg-navy-800 p-5 text-sm text-haze-300 ring-1 ring-white/10 sm:p-6">
-        <h2 className="text-lg font-semibold text-frost">Limits, honestly</h2>
+        <h2 className="text-lg font-semibold text-frost">Limits of this test</h2>
         <ul className="mt-2 list-disc space-y-1 pl-5">
           <li>The settings were tuned on this same week, so these scores flatter us a little. A fresh week is the real test.</li>
           <li>The test checks at monitors, which sit where the network is densest. A ground far from every monitor is harder, and the app
